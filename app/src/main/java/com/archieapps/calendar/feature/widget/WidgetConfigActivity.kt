@@ -29,8 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
-import com.archieapps.calendar.core.net.ApiResult
-import com.archieapps.calendar.core.net.CalendarApi
+import com.archieapps.calendar.core.data.CalendarRepository
 import com.archieapps.calendar.core.net.CategoryDto
 import com.archieapps.calendar.core.store.Settings
 import com.archieapps.calendar.core.sync.ReminderSync
@@ -81,13 +80,13 @@ class WidgetConfigActivity : ComponentActivity() {
             var categories by remember { mutableStateOf(emptyList<CategoryDto>()) }
             var saving by remember { mutableStateOf(false) }
 
+            val repository = remember { CalendarRepository.of(context) }
+
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 if (!settings.isLoggedIn) return@LaunchedEffect
 
-                when (val result = CalendarApi(settings).categories()) {
-                    is ApiResult.Ok -> categories = result.value
-                    is ApiResult.Failure -> Unit
-                }
+                repository.refreshCategories()
+                repository.observeActiveCategories().collect { rows -> categories = rows }
             }
 
             CalendarTheme(mode = settings.readPreferences().theme()) {

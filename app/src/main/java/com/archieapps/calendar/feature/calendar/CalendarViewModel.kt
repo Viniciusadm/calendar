@@ -2,19 +2,31 @@ package com.archieapps.calendar.feature.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.archieapps.calendar.core.data.CachedList
+import com.archieapps.calendar.core.data.CalendarRepository
+import com.archieapps.calendar.core.data.QuerySignature
+import com.archieapps.calendar.core.data.RefreshOutcome
+import com.archieapps.calendar.core.data.WindowQuery
+import com.archieapps.calendar.core.net.AccessCode
 import com.archieapps.calendar.core.net.ApiResult
 import com.archieapps.calendar.core.net.CalendarApi
 import com.archieapps.calendar.core.net.CategoryDto
-import com.archieapps.calendar.core.net.AccessCode
-import java.time.DayOfWeek
+import com.archieapps.calendar.core.net.ProjectionDetailDto
+import com.archieapps.calendar.core.outbox.FlushReport
+import com.archieapps.calendar.core.outbox.OutboxLane
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -38,6 +50,9 @@ data class CalendarState(
     val askCode: Boolean = false,
     val expandRecurringTasks: Boolean = false,
     val dayFill: Map<LocalDate, List<CalendarEntry>> = emptyMap(),
+    val offline: Boolean = false,
+    val syncedAt: Long? = null,
+    val queued: Int = 0,
 ) {
     fun entriesFor(month: YearMonth): Map<LocalDate, List<CalendarEntry>> = months[month].orEmpty()
 
@@ -74,18 +89,49 @@ fun YearMonth.gridDays(): List<LocalDate> {
     return (0 until 42).map { start.plusDays(it.toLong()) }
 }
 
-class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
+class CalendarViewModel(
+    private val repository: CalendarRepository,
+    private val api: CalendarApi,
+) : ViewModel() {
     private val _state = MutableStateFlow(CalendarState())
     val state: StateFlow<CalendarState> = _state.asStateFlow()
+
+    private val anchor = MutableStateFlow(AnchorKey(YearMonth.now(), expanded = false))
+
+    private val selection = MutableStateFlow(LocalDate.now())
 
     private var loadJob: Job? = null
 
     private var detailJob: Job? = null
 
-    private var dayJob: Job? = null
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val grid = anchor.flatMapLatest { key ->
+        val span = (-PREFETCH_RADIUS..PREFETCH_RADIUS).map { key.month.plusMonths(it.toLong()) }
+
+        combine(
+            span.map { month ->
+                repository.observeWindow(windowOf(month, key.expanded)).map { month to it }
+            }
+        ) { pages -> pages.toList() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val fill = selection.flatMapLatest { date ->
+        repository.observeWindow(dayWindowOf(date)).map { list -> date to list }
+    }
 
     init {
         _state.update { it.copy(unlocked = AccessCode.present) }
+
+        viewModelScope.launch { grid.collect { pages -> paint(pages) } }
+        viewModelScope.launch { fill.collect { (date, list) -> paintFill(date, list) } }
+        viewModelScope.launch {
+            repository.observeActiveCategories().collect { rows -> _state.update { it.copy(categories = rows) } }
+        }
+        viewModelScope.launch {
+            repository.observeOutbox().collect { items -> _state.update { it.copy(queued = items.size) } }
+        }
+
         ensure(_state.value.month, settle = false)
         refreshCategories()
     }
@@ -102,6 +148,13 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
                 is ApiResult.Ok -> {
                     AccessCode.remember(code)
                     _state.update { it.copy(unlocking = false, unlocked = true, askCode = false) }
+
+                    val report = repository.flush(OutboxLane.Gated)
+
+                    if (report.touched) {
+                        _state.update { it.copy(writeTick = it.writeTick + 1) }
+                    }
+
                     ensure(_state.value.month, force = true, settle = false)
                 }
 
@@ -114,7 +167,11 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
     fun lock() {
         AccessCode.forget()
         _state.update { it.copy(unlocked = false, unlockError = null) }
-        ensure(_state.value.month, force = true, settle = false)
+
+        viewModelScope.launch {
+            repository.onLocked()
+            ensure(_state.value.month, force = true, settle = false)
+        }
     }
 
     fun select(date: LocalDate) {
@@ -128,6 +185,7 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
         }
 
         _state.update { it.copy(expandRecurringTasks = expand, dayFill = emptyMap()) }
+        anchor.value = anchor.value.copy(expanded = expand)
         ensure(_state.value.month, force = true, settle = false)
     }
 
@@ -156,133 +214,79 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
     fun reload() = ensure(_state.value.month, force = true, settle = false)
 
     private fun ensure(month: YearMonth, force: Boolean = false, settle: Boolean = true) {
-        loadJob?.cancel()
+        anchor.value = anchor.value.copy(month = month)
+        selection.value = _state.value.selected
 
+        loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (settle) delay(SETTLE_MS)
 
-            val range = (-PREFETCH_RADIUS..PREFETCH_RADIUS).map { month.plusMonths(it.toLong()) }
+            val expanded = _state.value.expandRecurringTasks
 
-            _state.update { current -> current.copy(months = current.months.filterKeys { it in range }) }
+            if (!refresh(month, expanded, force, visible = true)) return@launch
 
-            if (force || !_state.value.months.containsKey(month)) {
-                if (!fetch(listOf(month), visible = true)) return@launch
+            (1..PREFETCH_RADIUS).forEach { step ->
+                refresh(month.plusMonths(step.toLong()), expanded, force, visible = false)
+                refresh(month.minusMonths(step.toLong()), expanded, force, visible = false)
             }
 
-            fetch(pending(range.filter { it > month }, force), visible = false)
-            fetch(pending(range.filter { it < month }, force), visible = false)
+            fillDay(_state.value.selected)
         }
     }
 
-    private fun pending(months: List<YearMonth>, force: Boolean): List<YearMonth> =
-        if (force) months else months.filterNot { _state.value.months.containsKey(it) }
+    private suspend fun refresh(
+        month: YearMonth,
+        expanded: Boolean,
+        force: Boolean,
+        visible: Boolean,
+    ): Boolean {
+        if (!CalendarBounds.has(month)) return true
 
-    private suspend fun fetch(months: List<YearMonth>, visible: Boolean): Boolean {
-        if (months.isEmpty()) return true
+        if (visible) {
+            _state.update { it.copy(loading = it.months[month].isNullOrEmpty(), error = null) }
+        }
 
-        val first = months.min()
-        val last = months.max()
-        val span = generateSequence(first) { previous -> previous.plusMonths(1).takeIf { it <= last } }.toList()
-        val start = first.gridStart()
-        val end = last.gridStart().plusDays(41)
+        val outcome = repository.refreshWindow(windowOf(month, expanded), force = force)
 
-        if (visible) _state.update { it.copy(loading = true, error = null) }
+        if (!visible) return outcome !is RefreshOutcome.Unauthorized
 
-        return when (
-            val result = api.occurrences(
-                start = start.toString(),
-                end = end.toString(),
-                recurringTasks = recurringTaskMode(),
-                noPriorityTasks = IDLE_TODAY,
+        _state.update { current ->
+            current.copy(
+                loading = false,
+                offline = outcome is RefreshOutcome.Offline,
+                error = when {
+                    current.months[month].isNullOrEmpty() && outcome is RefreshOutcome.Offline ->
+                        "Sem conexão com o servidor."
+
+                    current.months[month].isNullOrEmpty() && outcome is RefreshOutcome.Failed ->
+                        outcome.message
+
+                    else -> null
+                },
+                unauthorized = current.unauthorized || outcome is RefreshOutcome.Unauthorized,
             )
-        ) {
-            is ApiResult.Ok -> {
-                val byDate = result.value.map { dto -> dto.toEntry() }.groupBy { entry -> entry.date }
-
-                _state.update { current ->
-                    val cache = current.months.toMutableMap()
-
-                    span.forEach { month ->
-                        cache[month] = month.gridDays()
-                            .mapNotNull { day -> byDate[day]?.let { day to it } }
-                            .toMap()
-                    }
-
-                    current.copy(
-                        months = cache,
-                        dayFill = emptyMap(),
-                        loading = if (visible) false else current.loading,
-                        error = if (visible) null else current.error,
-                    )
-                }
-
-                fillDay(_state.value.selected)
-
-                true
-            }
-
-            is ApiResult.Failure -> {
-                _state.update {
-                    it.copy(
-                        loading = if (visible) false else it.loading,
-                        error = if (visible) result.message else it.error,
-                        unauthorized = it.unauthorized || result.unauthorized,
-                    )
-                }
-
-                false
-            }
         }
-    }
 
-    private fun recurringTaskMode(): String? =
-        if (_state.value.expandRecurringTasks) null else "today"
+        return outcome !is RefreshOutcome.Unauthorized
+    }
 
     private fun fillDay(date: LocalDate) {
         val snapshot = _state.value
 
-        if (snapshot.expandRecurringTasks || date == LocalDate.now() || snapshot.dayFill.containsKey(date)) {
+        selection.value = date
+
+        if (snapshot.expandRecurringTasks || date == LocalDate.now()) {
             return
         }
 
-        dayJob?.cancel()
-        dayJob = viewModelScope.launch {
+        viewModelScope.launch {
             delay(DAY_SETTLE_MS)
-
-            val result = api.occurrences(
-                start = date.toString(),
-                end = date.toString(),
-                natures = "task",
-                recurringTasks = "window",
-                noPriorityTasks = IDLE_TODAY,
-            )
-
-            if (result !is ApiResult.Ok) {
-                return@launch
-            }
-
-            val recurring = result.value
-                .filter { it.recurring && it.nature == "task" }
-                .map { it.toEntry() }
-
-            _state.update { current ->
-                if (current.dayFill.containsKey(date)) {
-                    current
-                } else {
-                    current.copy(dayFill = current.dayFill + (date to recurring))
-                }
-            }
+            repository.refreshWindow(dayWindowOf(date), force = false)
         }
     }
 
     fun refreshCategories() {
-        viewModelScope.launch {
-            val result = api.categories()
-
-            if (result is ApiResult.Ok) {
-                _state.update { it.copy(categories = result.value) }
-            }
-        }
+        viewModelScope.launch { repository.refreshCategories() }
     }
 
     fun focus(entry: CalendarEntry?) {
@@ -296,31 +300,33 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
 
         _state.update { it.copy(focused = entry, focusedDetail = DetailState.Loading) }
 
-        detailJob = viewModelScope.launch {
-            val detail = load(entry)
-
-            if (_state.value.focused?.id != entry.id) return@launch
-
-            _state.update { it.copy(focusedDetail = detail) }
-        }
+        detailJob = viewModelScope.launch { watch(entry) }
     }
 
-    private suspend fun load(entry: CalendarEntry): DetailState {
+    private suspend fun watch(entry: CalendarEntry) {
         val eventId = entry.eventId
 
-        val detail = if (eventId == null) {
-            when (val result = api.occurrenceDetail(entry.id)) {
-                is ApiResult.Ok -> result.value.toDetail(entry.date)
-                is ApiResult.Failure -> null
+        if (eventId == null) {
+            repository.refreshOccurrenceDetail(entry.id)
+
+            repository.observeOccurrenceDetail(entry.id).collect { detail ->
+                if (_state.value.focused?.id != entry.id) return@collect
+
+                _state.update { it.copy(focusedDetail = detail.state(entry.date)) }
             }
-        } else {
-            when (val result = api.event(eventId)) {
-                is ApiResult.Ok -> result.value.toDetail()
-                is ApiResult.Failure -> null
-            }
+
+            return
         }
 
-        return detail?.let { DetailState.Ready(it) } ?: DetailState.Absent
+        repository.refreshEvent(eventId)
+
+        repository.observeEvent(eventId).collect { event ->
+            if (_state.value.focused?.id != entry.id) return@collect
+
+            _state.update {
+                it.copy(focusedDetail = event?.let { dto -> DetailState.Ready(dto.toDetail()) } ?: DetailState.Absent)
+            }
+        }
     }
 
     fun newEvent() {
@@ -334,11 +340,11 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
     private fun openDraft(isTask: Boolean) {
         val snapshot = _state.value
         val fallback = snapshot.categories.firstOrNull { it.isDefault }?.id
-        val anchor = if (isTask) LocalDate.now() else snapshot.selected
+        val anchorDay = if (isTask) LocalDate.now() else snapshot.selected
 
         _state.update {
             it.copy(
-                draft = EventDraft.forDay(anchor, fallback).copy(isTask = isTask),
+                draft = EventDraft.forDay(anchorDay, fallback).copy(isTask = isTask),
                 focused = null,
                 focusedDetail = DetailState.Absent,
             )
@@ -352,12 +358,14 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
         _state.update { it.copy(focused = null, focusedDetail = DetailState.Absent, saving = true) }
 
         viewModelScope.launch {
-            when (val result = api.event(eventId)) {
-                is ApiResult.Ok ->
-                    _state.update { it.copy(draft = EventDraft.from(result.value), saving = false) }
+            repository.refreshEvent(eventId)
 
-                is ApiResult.Failure ->
-                    _state.update { it.copy(saving = false, error = result.message) }
+            val event = repository.observeEvent(eventId).first()
+
+            _state.update { current ->
+                event
+                    ?.let { current.copy(draft = EventDraft.from(it), saving = false) }
+                    ?: current.copy(saving = false, error = "Não foi possível abrir esta linha offline.")
             }
         }
     }
@@ -376,16 +384,16 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
 
         viewModelScope.launch {
             val payload = draft.toPayload()
-            val result = draft.eventId?.let { api.updateEvent(it, payload) } ?: api.createEvent(payload)
+            val label = labelFor(draft)
+            val eventId = draft.eventId
 
-            val message = when {
-                draft.isTask && draft.isEditing -> "Tarefa atualizada."
-                draft.isTask -> "Tarefa criada."
-                draft.isEditing -> "Evento atualizado."
-                else -> "Evento criado."
+            val report = if (eventId == null) {
+                repository.createEvent(payload, colorOf(draft))
+            } else {
+                repository.updateEvent(eventId, payload, label)
             }
 
-            finish(result, message) {
+            finish(report, label) {
                 _state.update {
                     it.copy(draft = null, selected = draft.date, month = YearMonth.from(draft.date))
                 }
@@ -396,10 +404,11 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
     fun toggleCompletion(entry: CalendarEntry) {
         if (!entry.togglable()) return
 
-        _state.update { it.copy(saving = true) }
-
         viewModelScope.launch {
-            finish(api.setCompletion(entry.id, !entry.completed), if (entry.completed) "Reaberto." else "Concluído.")
+            finish(
+                repository.setCompletion(entry.id, !entry.completed),
+                if (entry.completed) "Reaberto." else "Concluído.",
+            )
         }
     }
 
@@ -409,7 +418,7 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
         _state.update { it.copy(saving = true, focused = null, focusedDetail = DetailState.Absent) }
 
         viewModelScope.launch {
-            finish(api.cancelOccurrence(entry.id), "Ocorrência removida.")
+            finish(repository.cancelOccurrence(entry.id), "Ocorrência removida.")
         }
     }
 
@@ -420,32 +429,101 @@ class CalendarViewModel(private val api: CalendarApi) : ViewModel() {
         _state.update { it.copy(saving = true, focused = null, focusedDetail = DetailState.Absent) }
 
         viewModelScope.launch {
-            finish(api.deleteEvent(eventId), "Evento removido.")
+            finish(repository.deleteEvent(eventId, "Remover \"${entry.title}\""), "Evento removido.")
         }
     }
 
-    private fun finish(result: ApiResult<Unit>, success: String, onOk: () -> Unit = {}) {
-        when (result) {
-            is ApiResult.Ok -> {
-                onOk()
-                _state.update { it.copy(saving = false, notice = success, writeTick = it.writeTick + 1) }
-                ensure(_state.value.month, force = true, settle = false)
+    private fun finish(report: FlushReport?, success: String, onOk: () -> Unit = {}) {
+        if (report == null) {
+            _state.update { it.copy(saving = false) }
+
+            return
+        }
+
+        onOk()
+
+        _state.update {
+            it.copy(
+                saving = false,
+                notice = success,
+                writeTick = it.writeTick + 1,
+                askCode = it.askCode || report.needsCode,
+                unauthorized = it.unauthorized || report.sessionLost,
+            )
+        }
+
+        ensure(_state.value.month, force = true, settle = false)
+    }
+
+    private fun labelFor(draft: EventDraft): String = when {
+        draft.isTask && draft.isEditing -> "Tarefa atualizada."
+        draft.isTask -> "Tarefa criada."
+        draft.isEditing -> "Evento atualizado."
+        else -> "Evento criado."
+    }
+
+    private fun colorOf(draft: EventDraft): String? =
+        _state.value.categories.firstOrNull { it.id == draft.categoryId }?.let { it.colorToken ?: it.color }
+
+    private fun paint(pages: List<Pair<YearMonth, CachedList>>) {
+        _state.update { current ->
+            val cache = current.months.toMutableMap()
+
+            pages.forEach { (month, list) ->
+                val byDate = list.rows
+                    .map { row -> row.dto.toEntry().copy(pending = row.pending) }
+                    .groupBy { entry -> entry.date }
+
+                cache[month] = month.gridDays()
+                    .mapNotNull { day -> byDate[day]?.let { day to it } }
+                    .toMap()
             }
 
-            is ApiResult.Failure ->
-                _state.update {
-                    it.copy(
-                        saving = false,
-                        error = if (result.gated) null else result.message,
-                        askCode = result.gated,
-                        unauthorized = result.unauthorized,
-                    )
-                }
+            current.copy(
+                months = cache,
+                syncedAt = pages.firstOrNull { it.first == current.month }?.second?.syncedAt ?: current.syncedAt,
+                error = if (cache[current.month].isNullOrEmpty()) current.error else null,
+            )
         }
     }
+
+    private fun paintFill(date: LocalDate, list: CachedList) {
+        val recurring = list.rows
+            .filter { it.dto.recurring && it.dto.nature == TASK_NATURE }
+            .map { row -> row.dto.toEntry().copy(pending = row.pending) }
+
+        _state.update { it.copy(dayFill = it.dayFill + (date to recurring)) }
+    }
+
+    private fun windowOf(month: YearMonth, expanded: Boolean): WindowQuery {
+        val start = month.gridStart()
+
+        return WindowQuery(
+            start = start.toString(),
+            end = start.plusDays(41).toString(),
+            recurringTasks = if (expanded) null else IDLE_TODAY,
+            noPriorityTasks = IDLE_TODAY,
+        )
+    }
+
+    private fun dayWindowOf(date: LocalDate): WindowQuery = WindowQuery(
+        start = date.toString(),
+        end = date.toString(),
+        natures = TASK_NATURE,
+        recurringTasks = "window",
+        noPriorityTasks = IDLE_TODAY,
+        route = QuerySignature.DAY_FILL,
+    )
+
+    private fun ProjectionDetailDto?.state(date: LocalDate): DetailState =
+        this?.let { DetailState.Ready(it.toDetail(date)) } ?: DetailState.Absent
+
+    private data class AnchorKey(val month: YearMonth, val expanded: Boolean)
 }
 
 private const val IDLE_TODAY = "today"
+
+private const val TASK_NATURE = "task"
 
 private const val DAY_SETTLE_MS = 220L
 

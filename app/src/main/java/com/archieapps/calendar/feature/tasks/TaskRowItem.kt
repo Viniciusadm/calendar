@@ -224,6 +224,7 @@ fun TaskRowItem(
                 )
 
                 val trail = buildList {
+                    if (entry.pending) add("na fila")
                     entry.clock?.let { add(it) }
                     recurrenceCaption(entry)?.let { add("↻ $it") }
                     dueCaption(entry, today)?.let { add(it) }

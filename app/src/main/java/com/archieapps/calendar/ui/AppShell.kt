@@ -14,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -22,10 +23,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -34,8 +37,13 @@ import com.archieapps.calendar.core.alarm.DigestScheduler
 import com.archieapps.calendar.core.alarm.ExactAlarms
 import com.archieapps.calendar.core.media.AvatarLoader
 import com.archieapps.calendar.core.net.ApiResult
+import com.archieapps.calendar.core.data.CalendarRepository
 import com.archieapps.calendar.core.net.CalendarApi
+import com.archieapps.calendar.core.net.Connectivity
 import com.archieapps.calendar.core.store.Settings
+import com.archieapps.calendar.core.outbox.FlushReport
+import com.archieapps.calendar.core.outbox.OutboxLane
+import com.archieapps.calendar.core.sync.DataSync
 import com.archieapps.calendar.core.sync.ReminderSync
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.components.ActionButton
@@ -55,6 +63,7 @@ import com.archieapps.calendar.feature.calendar.EventEditor
 import com.archieapps.calendar.feature.calendar.MonthPickerSheet
 import com.archieapps.calendar.feature.calendar.MonthScreen
 import com.archieapps.calendar.feature.categories.CategoriesHost
+import com.archieapps.calendar.feature.pending.PendingHost
 import com.archieapps.calendar.feature.settings.Preferences
 import com.archieapps.calendar.feature.settings.SettingsScreen
 import com.archieapps.calendar.feature.tasks.TaskFilter
@@ -95,12 +104,20 @@ fun Root(
 
 @Composable
 private fun Login(settings: Settings, onAuthenticated: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     val viewModel: LoginViewModel = viewModel(
         key = "login",
         factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                LoginViewModel(CalendarApi(settings), settings, onAuthenticated) as T
+                LoginViewModel(CalendarApi(settings), settings) {
+                    scope.launch {
+                        CalendarRepository.of(context).forget()
+                        onAuthenticated()
+                    }
+                } as T
         }
     )
 
@@ -142,12 +159,14 @@ private fun Shell(
     val colors = LocalChronicle.current
     val context = LocalContext.current
     val api = remember(settings) { CalendarApi(settings) }
+    val repository = remember(context) { CalendarRepository.of(context) }
+    val connectivity = remember(context) { Connectivity(context) }
 
     val viewModel: CalendarViewModel = viewModel(
         key = "calendar",
         factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = CalendarViewModel(api) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = CalendarViewModel(repository, api) as T
         }
     )
 
@@ -155,7 +174,7 @@ private fun Shell(
         key = "agenda",
         factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = AgendaViewModel(api) as T
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = AgendaViewModel(repository) as T
         }
     )
 
@@ -164,13 +183,21 @@ private fun Shell(
         factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                TasksViewModel(api, TaskFilter.of(settings.initialTaskFilter)) as T
+                TasksViewModel(repository, TaskFilter.of(settings.initialTaskFilter)) as T
         }
     )
 
     val state by viewModel.state.collectAsState()
     val tasksState by tasksViewModel.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val signOut: () -> Unit = {
+        scope.launch {
+            repository.forget()
+            onSignedOut()
+        }
+    }
 
     var tab by remember { mutableStateOf(Tab.Tasks) }
     var leaf by remember { mutableStateOf(Leaf.Root) }
@@ -197,8 +224,36 @@ private fun Shell(
 
     NotificationPermissionGate()
 
+    val network = remember(connectivity) { connectivity.changes() }
+    val online by network.collectAsState(initial = connectivity.online)
+    var wasOnline by remember { mutableStateOf(online) }
+
+    LaunchedEffect(Unit) {
+        DataSync.enqueue(context)
+
+        askForCodeIfWaiting(repository.flush(OutboxLane.Gated), snackbar, viewModel::askForCode)
+    }
+
+    LaunchedEffect(online) {
+        if (online && !wasOnline) {
+            repository.flush(OutboxLane.Free)
+
+            val gated = repository.flush(OutboxLane.Gated)
+
+            DataSync.enqueue(context)
+            tasksViewModel.markStale()
+            tasksViewModel.reloadIfStale()
+            agendaViewModel.markStale()
+            viewModel.reload()
+
+            askForCodeIfWaiting(gated, snackbar, viewModel::askForCode)
+        }
+
+        wasOnline = online
+    }
+
     LaunchedEffect(state.unauthorized, tasksState.unauthorized) {
-        if (state.unauthorized || tasksState.unauthorized) onSignedOut()
+        if (state.unauthorized || tasksState.unauthorized) signOut()
     }
 
     val widgetWrites by WidgetRevision.fromWidget.collectAsState()
@@ -286,14 +341,21 @@ private fun Shell(
                     snackbar = snackbar,
                     onOpen = viewModel::focus,
                     onToggle = { entry ->
-                        agendaViewModel.markCompleted(entry.id, !entry.completed)
                         viewModel.toggleCompletion(entry)
                         tasksViewModel.markStale()
                     },
                     onLeave = { leaf = Leaf.Root },
                 )
 
+                leaf == Leaf.Pending -> PendingHost(
+                    repository = repository,
+                    api = api,
+                    snackbar = snackbar,
+                    onLeave = { leaf = Leaf.Root },
+                )
+
                 leaf == Leaf.Categories -> CategoriesHost(
+                    repository = repository,
                     api = api,
                     snackbar = snackbar,
                     onLeave = { changed ->
@@ -351,7 +413,9 @@ private fun Shell(
                     onLock = viewModel::lock,
                     onRequestExactAlarms = { ExactAlarms.request(context) },
                     onCategories = { leaf = Leaf.Categories },
-                    onSignOut = onSignedOut,
+                    onPending = { leaf = Leaf.Pending },
+                    queued = state.queued,
+                    onSignOut = signOut,
                 )
             }
         }
@@ -429,6 +493,25 @@ private fun Shell(
                 onCancel = viewModel::closeDraft,
             )
         }
+    }
+}
+
+private suspend fun askForCodeIfWaiting(
+    report: FlushReport,
+    snackbar: SnackbarHostState,
+    onAsk: () -> Unit,
+) {
+    if (!report.needsCode) {
+        return
+    }
+
+    val answer = snackbar.showBriefly(
+        message = "Alterações esperando o código.",
+        actionLabel = "digitar",
+    )
+
+    if (answer == SnackbarResult.ActionPerformed) {
+        onAsk()
     }
 }
 

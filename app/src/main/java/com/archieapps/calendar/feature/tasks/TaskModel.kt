@@ -64,6 +64,8 @@ data class TaskListState(
     val undo: TaskUndo? = null,
     val loadedOn: LocalDate? = null,
     val stale: Boolean = false,
+    val offline: Boolean = false,
+    val syncedAt: Long? = null,
     val resetTick: Int = 0,
     val filtersOpen: Boolean = false,
     val needsCode: Boolean = false,

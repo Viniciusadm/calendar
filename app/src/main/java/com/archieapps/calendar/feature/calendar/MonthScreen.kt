@@ -38,6 +38,7 @@ import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.Eyebrow
 import com.archieapps.calendar.design.components.Avatar
 import com.archieapps.calendar.design.components.SearchButton
+import com.archieapps.calendar.design.components.OfflineNote
 import com.archieapps.calendar.design.components.TextAction
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.MonthTitle
@@ -112,6 +113,8 @@ fun MonthScreen(
                     .drawBehind { drawLine(colors.hairline, Offset(0f, 0f), Offset(size.width, 0f), size.height) }
             )
         }
+
+        OfflineNote(visible = state.offline && state.error == null, syncedAt = state.syncedAt)
 
         state.error?.let { message ->
             Spacer(Modifier.height(Space.lg))

@@ -2,23 +2,32 @@ package com.archieapps.calendar.feature.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.archieapps.calendar.core.net.ApiResult
-import com.archieapps.calendar.core.net.CalendarApi
+import com.archieapps.calendar.core.data.CachedList
+import com.archieapps.calendar.core.data.CalendarRepository
+import com.archieapps.calendar.core.data.RefreshOutcome
+import com.archieapps.calendar.core.data.TaskQuery
+import com.archieapps.calendar.core.net.TaskSummaryDto
+import com.archieapps.calendar.core.outbox.FlushReport
 import com.archieapps.calendar.feature.calendar.CalendarEntry
 import com.archieapps.calendar.feature.calendar.EventDraft
 import com.archieapps.calendar.feature.calendar.togglable
 import com.archieapps.calendar.feature.calendar.toEntry
 import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class TasksViewModel(
-    private val api: CalendarApi,
+    private val repository: CalendarRepository,
     initialFilter: TaskFilter = TaskFilter.Today,
 ) : ViewModel() {
     private val _state = MutableStateFlow(TaskListState(filter = initialFilter))
@@ -28,12 +37,24 @@ class TasksViewModel(
     private var typeJob: Job? = null
     private var generation = 0
 
-    fun enter() {
-        val snapshot = _state.value
-
-        if (snapshot.rows.isEmpty() || snapshot.stale || snapshot.loadedOn != LocalDate.now()) {
-            reload(settle = false)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val feed = _state
+        .map { it.key() }
+        .distinctUntilChanged()
+        .flatMapLatest { key ->
+            combine(repository.observeTasks(key), repository.observeTaskSummary(key)) { list, summary ->
+                list to summary
+            }
         }
+
+    init {
+        viewModelScope.launch {
+            feed.collect { (list, summary) -> paint(list, summary) }
+        }
+    }
+
+    fun enter() {
+        reload(settle = false, force = false)
     }
 
     fun markStale() {
@@ -42,7 +63,7 @@ class TasksViewModel(
 
     fun reloadIfStale() {
         if (_state.value.stale) {
-            reload(settle = false)
+            reload(settle = false, force = true)
         }
     }
 
@@ -51,8 +72,8 @@ class TasksViewModel(
             return
         }
 
-        _state.update { it.copy(filter = filter, error = null, tailError = null) }
-        reload(settle = false)
+        _state.update { it.copy(filter = filter, error = null, tailError = null, resetTick = it.resetTick + 1) }
+        reload(settle = false, force = false)
     }
 
     fun onQuery(text: String) {
@@ -81,7 +102,7 @@ class TasksViewModel(
             current.copy(categoryIds = next)
         }
 
-        reload(settle = true)
+        reload(settle = true, force = false)
     }
 
     fun togglePriority(slug: String) {
@@ -95,7 +116,7 @@ class TasksViewModel(
             current.copy(priorities = next)
         }
 
-        reload(settle = true)
+        reload(settle = true, force = false)
     }
 
     fun clearFilters() {
@@ -103,7 +124,7 @@ class TasksViewModel(
         _state.update {
             it.copy(draftQuery = "", query = "", categoryIds = emptySet(), priorities = emptySet())
         }
-        reload(settle = false)
+        reload(settle = false, force = false)
     }
 
     fun openFilters() {
@@ -119,95 +140,72 @@ class TasksViewModel(
             return
         }
 
-        fetch(fresh = false, settle = false)
+        fetch(page = _state.value.page + 1, force = true, settle = false)
     }
 
     fun retry() {
-        reload(settle = false)
+        reload(settle = false, force = true)
     }
 
     fun retryTail() {
         _state.update { it.copy(tailError = null) }
-        fetch(fresh = false, settle = false)
+        loadMore()
     }
 
     fun reload(settle: Boolean) {
-        generation++
-        fetch(fresh = true, settle = settle)
+        reload(settle = settle, force = true)
     }
 
     fun toggleCompletion(entry: CalendarEntry) {
-        if (!entry.togglable() || _state.value.saving) {
+        if (!entry.togglable()) {
             return
         }
 
         val target = !entry.completed
 
-        _state.update {
-            it.copy(
-                saving = true,
-                rows = it.rows.patchRowCompletion(entry.id, target),
-            )
-        }
-
         viewModelScope.launch {
-            when (val result = api.setCompletion(entry.id, target)) {
-                is ApiResult.Ok -> settle(
-                    notice = if (target) "Concluída." else "Reaberta.",
-                    undo = TaskUndo(entry.id, UndoKind.Completion, !target, entry.title),
-                )
+            val report = repository.setCompletion(entry.id, target)
 
-                is ApiResult.Failure -> fail(result) {
-                    it.copy(rows = it.rows.patchRowCompletion(entry.id, !target))
-                }
-            }
+            announce(
+                report = report,
+                notice = if (target) "Concluída." else "Reaberta.",
+                undo = TaskUndo(entry.id, UndoKind.Completion, !target, entry.title),
+            )
         }
     }
 
     fun cancelOccurrence(entry: CalendarEntry) {
-        if (!entry.recurring || _state.value.saving) {
+        if (!entry.recurring) {
             return
         }
 
-        _state.update { it.copy(saving = true, rows = it.rows.withoutRow(entry.id)) }
-
         viewModelScope.launch {
-            when (val result = api.cancelOccurrence(entry.id)) {
-                is ApiResult.Ok -> settle(
-                    notice = "Ocorrência cancelada.",
-                    undo = TaskUndo(entry.id, UndoKind.Cancellation, false, entry.title),
-                )
+            val report = repository.cancelOccurrence(entry.id)
 
-                is ApiResult.Failure -> fail(result) { it }
-            }
+            announce(
+                report = report,
+                notice = "Ocorrência cancelada.",
+                undo = TaskUndo(entry.id, UndoKind.Cancellation, false, entry.title),
+            )
         }
     }
 
     fun deleteSeries(entry: CalendarEntry) {
-        val eventId = entry.eventId
-
-        if (eventId == null || _state.value.saving) {
-            return
-        }
-
-        _state.update { it.copy(saving = true, rows = it.rows.withoutSeries(eventId)) }
+        val eventId = entry.eventId ?: return
 
         viewModelScope.launch {
-            when (val result = api.deleteEvent(eventId)) {
-                is ApiResult.Ok -> settle(notice = "Tarefa removida.", undo = null)
-                is ApiResult.Failure -> fail(result) { it }
-            }
+            val report = repository.deleteEvent(eventId, "Remover tarefa \"${entry.title}\"")
+
+            announce(report = report, notice = "Tarefa removida.", undo = null)
         }
     }
 
     fun quickAdd(title: String) {
         val trimmed = title.trim()
 
-        if (trimmed.isEmpty() || _state.value.saving) {
+        if (trimmed.isEmpty()) {
             return
         }
-
-        _state.update { it.copy(saving = true) }
 
         val payload = EventDraft(
             title = trimmed,
@@ -217,33 +215,33 @@ class TasksViewModel(
         ).toPayload()
 
         viewModelScope.launch {
-            when (val result = api.createEvent(payload)) {
-                is ApiResult.Ok -> settle(notice = "Tarefa criada.", undo = null)
-                is ApiResult.Failure -> fail(result) { it }
-            }
+            val report = repository.createEvent(payload, color = null)
+
+            announce(report = report, notice = "Tarefa criada.", undo = null)
         }
     }
 
     fun undo() {
         val pending = _state.value.undo ?: return
 
-        _state.update { it.copy(saving = true, undo = null) }
+        _state.update { it.copy(undo = null) }
 
         viewModelScope.launch {
-            val result = when (pending.kind) {
-                UndoKind.Completion -> api.setCompletion(pending.occurrenceId, pending.completed)
-                UndoKind.Cancellation -> api.resetOccurrence(pending.occurrenceId)
+            val report = when (pending.kind) {
+                UndoKind.Completion -> repository.setCompletion(pending.occurrenceId, pending.completed)
+                UndoKind.Cancellation -> repository.resetOccurrence(pending.occurrenceId)
             }
 
-            when (result) {
-                is ApiResult.Ok -> settle(notice = "Desfeito.", undo = null)
-                is ApiResult.Failure -> fail(result) { it }
-            }
+            announce(report = report, notice = "Desfeito.", undo = null)
         }
     }
 
     fun dismissNotice() {
         _state.update { it.copy(notice = null, undo = null) }
+    }
+
+    fun codePrompted() {
+        _state.update { it.copy(needsCode = false) }
     }
 
     private fun commitQuery(text: String) {
@@ -254,48 +252,55 @@ class TasksViewModel(
         }
 
         _state.update { it.copy(query = trimmed, error = null, tailError = null) }
-        reload(settle = false)
+        reload(settle = false, force = false)
     }
 
-    private fun settle(notice: String, undo: TaskUndo?) {
-        _state.update {
-            it.copy(saving = false, notice = notice, noticeTick = it.noticeTick + 1, undo = undo)
+    private fun paint(list: CachedList, summary: TaskSummaryDto?) {
+        _state.update { current ->
+            current.copy(
+                rows = list.rows.map { row -> row.dto.toEntry().copy(pending = row.pending) },
+                page = list.page,
+                lastPage = list.lastPage,
+                total = list.total,
+                truncated = list.truncated,
+                summary = summary ?: current.summary,
+                syncedAt = list.syncedAt,
+                error = if (list.rows.isNotEmpty()) null else current.error,
+            )
         }
-        reload(settle = false)
     }
 
-    private fun fail(
-        failure: ApiResult.Failure,
-        rollback: (TaskListState) -> TaskListState,
-    ) {
+    private fun announce(report: FlushReport?, notice: String, undo: TaskUndo?) {
+        if (report == null) {
+            return
+        }
+
         _state.update {
-            rollback(it).copy(
-                saving = false,
-                notice = if (failure.gated) null else failure.message,
-                noticeTick = if (failure.gated) it.noticeTick else it.noticeTick + 1,
-                needsCode = it.needsCode || failure.gated,
-                undo = null,
-                unauthorized = it.unauthorized || failure.unauthorized,
+            it.copy(
+                notice = notice,
+                noticeTick = it.noticeTick + 1,
+                undo = undo,
+                needsCode = it.needsCode || report.needsCode,
+                unauthorized = it.unauthorized || report.sessionLost,
+                stale = true,
             )
         }
 
-        if (failure.gated) {
-            reload(settle = false)
-        }
+        reloadIfStale()
     }
 
-    fun codePrompted() {
-        _state.update { it.copy(needsCode = false) }
+    private fun reload(settle: Boolean, force: Boolean) {
+        generation++
+        fetch(page = 1, force = force, settle = settle)
     }
 
-    private fun fetch(fresh: Boolean, settle: Boolean) {
+    private fun fetch(page: Int, force: Boolean, settle: Boolean) {
         val token = generation
-        val snapshot = _state.value
-        val page = if (fresh) 1 else snapshot.page + 1
+        val fresh = page == 1
 
         _state.update {
             if (fresh) {
-                it.copy(loading = true, appending = false, error = null, tailError = null)
+                it.copy(loading = it.rows.isEmpty(), error = null, tailError = null)
             } else {
                 it.copy(appending = true, tailError = null)
             }
@@ -307,74 +312,53 @@ class TasksViewModel(
                 delay(filterSettleMs)
             }
 
-            val result = api.tasks(
-                filter = snapshot.filter.value,
-                page = page,
-                query = snapshot.query.ifBlank { null },
-                categories = snapshot.categoriesParam,
-                priorities = snapshot.prioritiesParam,
-            )
+            val outcome = repository.refreshTasks(_state.value.key(), page = page, force = force)
 
             if (token != generation) {
                 return@launch
             }
 
-            when (result) {
-                is ApiResult.Ok -> {
-                    val rows = result.value.map { it.toEntry() }
-                    val info = result.misc?.page
-
-                    _state.update {
-                        it.copy(
-                            rows = mergeRows(it.rows, rows, fresh),
-                            page = info?.current ?: page,
-                            lastPage = info?.last ?: page,
-                            total = info?.total ?: rows.size,
-                            truncated = result.misc?.truncated ?: false,
-                            loading = false,
-                            appending = false,
-                            error = null,
-                            tailError = null,
-                            loadedOn = LocalDate.now(),
-                            stale = false,
-                            resetTick = if (fresh) it.resetTick + 1 else it.resetTick,
-                        )
-                    }
-
-                    refreshSummary(token)
-                }
-
-                is ApiResult.Failure -> _state.update {
-                    it.copy(
-                        loading = false,
-                        appending = false,
-                        error = if (fresh) result.message else it.error,
-                        tailError = if (fresh) null else result.message,
-                        unauthorized = it.unauthorized || result.unauthorized,
-                    )
-                }
+            _state.update { current ->
+                current.copy(
+                    loading = false,
+                    appending = false,
+                    loadedOn = if (outcome is RefreshOutcome.Fresh) LocalDate.now() else current.loadedOn,
+                    stale = outcome !is RefreshOutcome.Fresh && current.stale,
+                    offline = outcome is RefreshOutcome.Offline,
+                    error = errorFor(outcome, current, fresh),
+                    tailError = if (fresh) null else tailErrorFor(outcome),
+                    unauthorized = current.unauthorized || outcome is RefreshOutcome.Unauthorized,
+                    needsCode = current.needsCode || (outcome as? RefreshOutcome.Failed)?.gated == true,
+                )
             }
         }
     }
 
-    private suspend fun refreshSummary(token: Int) {
-        val snapshot = _state.value
-
-        val result = api.taskSummary(
-            query = snapshot.query.ifBlank { null },
-            categories = snapshot.categoriesParam,
-            priorities = snapshot.prioritiesParam,
-        )
-
-        if (token != generation) {
-            return
+    private fun errorFor(outcome: RefreshOutcome, current: TaskListState, fresh: Boolean): String? {
+        if (!fresh || current.rows.isNotEmpty()) {
+            return null
         }
 
-        if (result is ApiResult.Ok) {
-            _state.update { it.copy(summary = result.value) }
+        return when (outcome) {
+            is RefreshOutcome.Offline -> "Sem conexão com o servidor."
+            is RefreshOutcome.Failed -> outcome.message
+            else -> null
         }
     }
+
+    private fun tailErrorFor(outcome: RefreshOutcome): String? = when (outcome) {
+        is RefreshOutcome.Offline -> "Sem conexão com o servidor."
+        is RefreshOutcome.Failed -> outcome.message
+        else -> null
+    }
 }
+
+private fun TaskListState.key(): TaskQuery = TaskQuery(
+    filter = filter.value,
+    query = query.ifBlank { null },
+    categories = categoriesParam,
+    priorities = prioritiesParam,
+)
 
 private const val searchSettleMs = 320L
 

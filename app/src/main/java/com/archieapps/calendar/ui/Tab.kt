@@ -15,4 +15,4 @@ enum class Tab(val label: String, val icon: ImageVector) {
     fun item(badge: Int? = null): TabItem = TabItem(label = label, icon = icon, badge = badge)
 }
 
-enum class Leaf { Root, Agenda, Categories }
+enum class Leaf { Root, Agenda, Categories, Pending }

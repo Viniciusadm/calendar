@@ -10,6 +10,8 @@ import androidx.work.workDataOf
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import com.archieapps.calendar.core.alarm.AlarmScheduler
 import com.archieapps.calendar.core.alarm.Notifications
+import com.archieapps.calendar.core.data.CalendarRepository
+import com.archieapps.calendar.core.data.TaskQuery
 import com.archieapps.calendar.core.net.ApiResult
 import com.archieapps.calendar.core.net.CalendarApi
 import com.archieapps.calendar.core.net.OccurrenceDto
@@ -21,9 +23,9 @@ import com.archieapps.calendar.feature.calendar.toEntry
 import com.archieapps.calendar.feature.calendar.togglable
 import com.archieapps.calendar.feature.tasks.anchorCaption
 import com.archieapps.calendar.feature.widget.TodayTasksWidget
-import com.archieapps.calendar.feature.widget.WidgetConfig
 import com.archieapps.calendar.feature.widget.WidgetConfigStore
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 
 sealed interface SyncOutcome {
     data object Unchanged : SyncOutcome
@@ -38,7 +40,7 @@ object ReminderSync {
 
     private const val NOW_WORK = "reminder-sync-now"
 
-    private const val MAX_SNAPSHOT_ROWS = 30
+    private const val OVERDUE = "overdue"
 
     fun enqueue(context: Context, force: Boolean) {
         val request = OneTimeWorkRequestBuilder<ReminderSyncWorker>()
@@ -90,14 +92,10 @@ object ReminderSync {
 
         if (ids.isEmpty()) return 0
 
-        val api = CalendarApi(settings)
+        val repository = CalendarRepository.of(context)
         val configs = WidgetConfigStore(context)
         val snapshots = TaskSnapshotStore(context)
         val today = LocalDate.now()
-        val overdue = when (val summary = api.taskSummary()) {
-            is ApiResult.Ok -> summary.value.counts["overdue"] ?: 0
-            is ApiResult.Failure -> 0
-        }
 
         var refreshed = 0
         val alive = mutableSetOf<Int>()
@@ -105,24 +103,22 @@ object ReminderSync {
         ids.forEach { glanceId ->
             val widgetId = runCatching { manager.getAppWidgetId(glanceId) }.getOrNull() ?: return@forEach
             val config = configs.load(widgetId)
+            val key = TaskQuery(
+                filter = config.filter,
+                categories = config.categoriesParam,
+                priorities = config.prioritiesParam,
+            )
 
             alive += widgetId
 
-            val rows = when (
-                val result = api.tasks(
-                    filter = config.filter,
-                    categories = config.categoriesParam,
-                    priorities = config.prioritiesParam,
-                    perPage = fetchSize(config),
-                )
-            ) {
-                is ApiResult.Ok -> result.value
-                is ApiResult.Failure -> return@forEach
-            }
+            repository.refreshTasks(key, page = 1, force = false)
+
+            val rows = repository.observeTasks(key).first().rows
+            val overdue = repository.observeTaskSummary(key).first()?.counts?.get(OVERDUE) ?: 0
 
             val visible = rows
-                .filter { config.showCompleted || !it.completed }
-                .map { it.toSnapshotRow(today) }
+                .filter { config.showCompleted || !it.dto.completed }
+                .map { it.dto.toSnapshotRow(today) }
 
             snapshots.save(
                 widgetId,
@@ -142,9 +138,6 @@ object ReminderSync {
 
         return refreshed
     }
-
-    private fun fetchSize(config: WidgetConfig): Int =
-        (config.maxRows * 2).coerceIn(config.maxRows, MAX_SNAPSHOT_ROWS)
 
     private fun OccurrenceDto.toSnapshotRow(today: LocalDate): TaskSnapshotRow {
         val entry = toEntry()

@@ -43,6 +43,7 @@ import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.Stroke
 import com.archieapps.calendar.design.components.CircleButton
 import com.archieapps.calendar.design.components.Hairline
+import com.archieapps.calendar.design.components.OfflineNote
 import com.archieapps.calendar.design.components.HairlineField
 import com.archieapps.calendar.design.components.Pill
 import com.archieapps.calendar.design.components.TextAction
@@ -179,6 +180,12 @@ fun TasksScreen(
         } else {
             Hairline()
         }
+
+        OfflineNote(
+            visible = state.offline && state.rows.isNotEmpty(),
+            syncedAt = state.syncedAt,
+            horizontal = Space.lg,
+        )
 
         LazyColumn(
             state = listState,

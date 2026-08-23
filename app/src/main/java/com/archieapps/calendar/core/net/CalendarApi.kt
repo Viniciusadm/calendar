@@ -22,10 +22,21 @@ sealed interface ApiResult<out T> {
         val message: String,
         val unauthorized: Boolean = false,
         val gated: Boolean = false,
+        val status: Int? = null,
+        val offline: Boolean = false,
     ) : ApiResult<Nothing>
 }
 
-class CalendarApi(private val settings: Settings) {
+interface Submitter {
+    suspend fun submit(
+        method: String,
+        path: String,
+        query: Map<String, String>,
+        payload: JsonObject?,
+    ): ApiResult<JsonObject>
+}
+
+class CalendarApi(private val settings: Settings) : Submitter {
     private val client = Http.shared
 
     private val json = Json {
@@ -205,6 +216,19 @@ class CalendarApi(private val settings: Settings) {
             query = reassignTo?.let { mapOf("reassignTo" to it.toString()) } ?: mapOf("force" to "1"),
         )
 
+    override suspend fun submit(
+        method: String,
+        path: String,
+        query: Map<String, String>,
+        payload: JsonObject?,
+    ): ApiResult<JsonObject> =
+        send(method, path, query, payload) { raw ->
+            val ack = json.decodeFromString<Ack>(raw)
+            val body = runCatching { json.parseToJsonElement(raw) as JsonObject }.getOrNull()
+
+            ack.success to ((body ?: JsonObject(emptyMap())) to null)
+        }
+
     private suspend fun mutate(
         method: String,
         path: String,
@@ -262,11 +286,18 @@ class CalendarApi(private val settings: Settings) {
                 val raw = response.body?.string().orEmpty()
 
                 if (response.code == 401) {
-                    return@use ApiResult.Failure("Sessão expirada. Entre de novo.", unauthorized = true)
+                    return@use ApiResult.Failure(
+                        "Sessão expirada. Entre de novo.",
+                        unauthorized = true,
+                        status = response.code,
+                    )
                 }
 
                 if (raw.isBlank()) {
-                    return@use ApiResult.Failure("O servidor respondeu vazio (${response.code}).")
+                    return@use ApiResult.Failure(
+                        "O servidor respondeu vazio (${response.code}).",
+                        status = response.code,
+                    )
                 }
 
                 val (success, payloadAndMisc) = decode(raw)
@@ -278,11 +309,12 @@ class CalendarApi(private val settings: Settings) {
                     ApiResult.Failure(
                         errorFrom(raw, response.code, "$method $path"),
                         gated = isGated(response.code, raw),
+                        status = response.code,
                     )
                 }
             }
         } catch (error: IOException) {
-            ApiResult.Failure("Sem conexão com o servidor.")
+            ApiResult.Failure("Sem conexão com o servidor.", offline = true)
         } catch (error: Exception) {
             Log.w(TAG, "falha em $method $path", error)
             ApiResult.Failure(error.message ?: "Resposta inesperada do servidor.")

@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.archieapps.calendar.core.data.CalendarRepository
 import com.archieapps.calendar.core.net.CalendarApi
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.components.showBriefly
@@ -20,6 +21,7 @@ import com.archieapps.calendar.feature.auth.AccessCodeSheet
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriesHost(
+    repository: CalendarRepository,
     api: CalendarApi,
     snackbar: SnackbarHostState,
     onLeave: (Boolean) -> Unit,
@@ -30,7 +32,7 @@ fun CategoriesHost(
         factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                CategoriesViewModel(api) as T
+                CategoriesViewModel(repository, api) as T
         }
     )
 

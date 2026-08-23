@@ -74,64 +74,6 @@ fun groupEntries(entries: List<CalendarEntry>, today: LocalDate): List<AgendaDay
         AgendaDay(date = date, label = label, relative = relative, entries = items)
     }
 
-fun mergeDays(current: List<AgendaDay>, page: List<CalendarEntry>, today: LocalDate): List<AgendaDay> {
-    if (page.isEmpty()) {
-        return current
-    }
-
-    val grouped = groupEntries(page, today)
-    val tail = current.lastOrNull()
-
-    if (tail == null) {
-        return grouped
-    }
-
-    val first = grouped.first()
-
-    if (first.date != tail.date) {
-        return current + grouped
-    }
-
-    val joined = tail.copy(entries = tail.entries + first.entries)
-
-    return current.dropLast(1) + joined + grouped.drop(1)
-}
-
-fun List<AgendaDay>.patchCompletion(occurrenceId: String, completed: Boolean): List<AgendaDay> =
-    map { day ->
-        if (day.entries.none { it.id == occurrenceId }) {
-            day
-        } else {
-            day.copy(
-                entries = day.entries.map { entry ->
-                    if (entry.id == occurrenceId) entry.copy(completed = completed) else entry
-                },
-            )
-        }
-    }
-
-fun List<AgendaDay>.withoutOccurrence(occurrenceId: String): List<AgendaDay> =
-    mapNotNull { day ->
-        if (day.entries.none { it.id == occurrenceId }) {
-            day
-        } else {
-            val kept = day.entries.filterNot { it.id == occurrenceId }
-
-            if (kept.isEmpty()) null else day.copy(entries = kept)
-        }
-    }
-
-fun List<AgendaDay>.withoutEvent(eventId: Int): List<AgendaDay> =
-    mapNotNull { day ->
-        if (day.entries.none { it.eventId == eventId }) {
-            day
-        } else {
-            val kept = day.entries.filterNot { it.eventId == eventId }
-
-            if (kept.isEmpty()) null else day.copy(entries = kept)
-        }
-    }
-
 fun agendaLabel(entry: CalendarEntry, today: LocalDate): String {
     val (label, relative) = dayCaption(entry.date, today)
 
@@ -160,6 +102,8 @@ data class AgendaState(
     val tailError: String? = null,
     val notice: String? = null,
     val loadedOn: LocalDate? = null,
+    val offline: Boolean = false,
+    val syncedAt: Long? = null,
     val resetTick: Int = 0,
     val stale: Boolean = false,
     val filtersOpen: Boolean = false,
@@ -178,33 +122,5 @@ data class AgendaState(
 
 const val agendaMaxPages: Int = 60
 
-fun applyPage(
-    state: AgendaState,
-    entries: List<CalendarEntry>,
-    hasMore: Boolean,
-    nextCursor: String?,
-    fresh: Boolean,
-    today: LocalDate,
-): AgendaState {
-    val known = if (fresh) emptySet() else state.seen
-    val incoming = entries.filterNot { known.contains(it.id) }
-    val pages = state.pages + 1
-    val exhausted = nextCursor == null ||
-        pages >= agendaMaxPages ||
-        (entries.isEmpty() && nextCursor == state.cursor)
-
-    return state.copy(
-        days = if (fresh) groupEntries(incoming, today) else mergeDays(state.days, incoming, today),
-        seen = known + incoming.map { it.id },
-        cursor = nextCursor,
-        pages = pages,
-        hasMore = hasMore && !exhausted,
-        loading = false,
-        appending = false,
-        error = null,
-        tailError = null,
-        loadedOn = today,
-        stale = false,
-        resetTick = if (fresh) state.resetTick + 1 else state.resetTick,
-    )
-}
+fun agendaExhausted(pages: Int, nextCursor: String?, previousCursor: String?, received: Int): Boolean =
+    nextCursor == null || pages >= agendaMaxPages || (received == 0 && nextCursor == previousCursor)

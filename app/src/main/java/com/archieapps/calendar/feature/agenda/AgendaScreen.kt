@@ -39,6 +39,7 @@ import com.archieapps.calendar.design.components.CircleButton
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import com.archieapps.calendar.design.components.Hairline
+import com.archieapps.calendar.design.components.OfflineNote
 import com.archieapps.calendar.design.components.HairlineField
 import com.archieapps.calendar.design.components.Pill
 import com.archieapps.calendar.design.components.PillRow
@@ -109,6 +110,12 @@ fun AgendaScreen(
         } else {
             Hairline()
         }
+
+        OfflineNote(
+            visible = state.offline && state.days.isNotEmpty(),
+            syncedAt = state.syncedAt,
+            horizontal = Space.lg,
+        )
 
         state.error?.let { message ->
             Column(Modifier.padding(horizontal = Space.lg)) {

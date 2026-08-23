@@ -11,11 +11,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.archieapps.calendar.MainActivity
 import com.archieapps.calendar.R
-import com.archieapps.calendar.core.net.ApiResult
-import com.archieapps.calendar.core.net.CalendarApi
+import com.archieapps.calendar.core.data.CalendarRepository
+import com.archieapps.calendar.core.data.TaskQuery
 import com.archieapps.calendar.core.store.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class DigestReceiver : BroadcastReceiver() {
@@ -39,24 +40,20 @@ class DigestReceiver : BroadcastReceiver() {
             return
         }
 
-        val api = CalendarApi(settings)
-        val summary = api.taskSummary()
+        val repository = CalendarRepository.of(context)
+        val key = TaskQuery(filter = TODAY)
 
-        if (summary !is ApiResult.Ok) {
-            return
-        }
+        repository.refreshTasks(key, page = 1, force = false)
 
-        val rows = api.tasks(filter = "today", perPage = 20)
-        val titles = if (rows is ApiResult.Ok) {
-            rows.value.filterNot { it.completed }.map { it.title }
-        } else {
-            emptyList()
-        }
+        val summary = repository.observeTaskSummary(key).first() ?: return
+        val titles = repository.observeTasks(key).first().rows
+            .filterNot { it.dto.completed }
+            .map { it.dto.title }
 
         val content = digestContent(
             titles = titles,
-            pending = summary.value.day.pending,
-            overdue = summary.value.counts["overdue"] ?: 0,
+            pending = summary.day.pending,
+            overdue = summary.counts[OVERDUE] ?: 0,
             notifyOverdue = settings.notifyOverdue,
         ) ?: return
 
@@ -95,3 +92,7 @@ class DigestReceiver : BroadcastReceiver() {
         )
     }
 }
+
+private const val TODAY = "today"
+
+private const val OVERDUE = "overdue"

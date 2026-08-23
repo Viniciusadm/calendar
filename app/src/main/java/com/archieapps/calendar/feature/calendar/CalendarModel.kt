@@ -84,6 +84,7 @@ data class CalendarEntry(
     val streak: Int?,
     val editable: Boolean,
     val action: TaskAction?,
+    val pending: Boolean = false,
 ) {
     val hasOwnDueDate: Boolean get() = dueDate != null && dueDate != date
 }
