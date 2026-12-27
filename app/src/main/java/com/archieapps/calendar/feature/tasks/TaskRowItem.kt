@@ -28,19 +28,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -64,22 +59,20 @@ import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.Stroke
 import com.archieapps.calendar.design.TokenSuccess
 import com.archieapps.calendar.design.TokenWarning
+import com.archieapps.calendar.design.components.CheckDisc
 import com.archieapps.calendar.design.components.Glyph
 import com.archieapps.calendar.feature.calendar.CalendarEntry
 import com.archieapps.calendar.feature.calendar.TaskAction
 import com.archieapps.calendar.feature.calendar.togglable
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.ExternalLink
+import com.composables.icons.lucide.Flag
 import com.composables.icons.lucide.Lucide
 import java.time.LocalDate
 
-private val cardRadius = Space.md
+private val cardRadius = Space.lg
 private val cardShape = RoundedCornerShape(cardRadius)
 private val cardMinHeight = 64.dp
-private val stripeWidth = 3.dp
-private val nodeBox = 40.dp
-private val nodeDiameter = 24.dp
-private val ringWidth = 2.dp
 private val chevronBox = 40.dp
 private val actionIcon = 22.dp
 
@@ -130,8 +123,6 @@ fun TaskRowItem(
         label = "settled",
     )
 
-    val stripe = entry.color.copy(alpha = if (entry.completed) dimAlpha else 1f)
-
     val lift = when {
         !togglable -> 0f
         entry.completed -> -pressLift
@@ -153,7 +144,6 @@ fun TaskRowItem(
             }
             .drawWithContent {
                 drawRect(color = surface.value)
-                drawRect(color = stripe, size = Size(stripeWidth.toPx(), size.height))
 
                 drawContent()
 
@@ -202,20 +192,23 @@ fun TaskRowItem(
         )
 
         Column(modifier = Modifier.weight(1f).padding(vertical = Space.sm)) {
-            Text(
-                text = entry.title,
-                style = EntryTitle,
-                color = if (entry.completed) colors.slate else colors.ink,
-                textDecoration = if (entry.completed) TextDecoration.LineThrough else null,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = entry.title,
+                    style = EntryTitle,
+                    color = if (entry.completed) colors.slate else colors.ink,
+                    textDecoration = if (entry.completed) TextDecoration.LineThrough else null,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+
+                PriorityFlag(priority = entry.priority, hidden = entry.completed)
+            }
 
             Spacer(Modifier.height(Space.xxs))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PriorityDot(priority = entry.priority, hidden = entry.completed)
-
                 Text(
                     text = anchorCaption(entry, today),
                     style = EntryMeta,
@@ -229,13 +222,31 @@ fun TaskRowItem(
                     recurrenceCaption(entry)?.let { add("↻ $it") }
                     dueCaption(entry, today)?.let { add(it) }
                     horizonCaption(entry, today)?.let { add(it) }
-                    entry.categoryName?.let { add(it) }
                     streakCaption(entry)?.let { add(it) }
                 }
 
                 if (trail.isNotEmpty()) {
                     Text(
                         text = " · " + trail.joinToString(" · "),
+                        style = EntryMeta,
+                        color = colors.slate,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+
+                entry.categoryName?.let { category ->
+                    Spacer(Modifier.width(Space.sm))
+                    Spacer(
+                        Modifier
+                            .size(Stroke.node)
+                            .clip(CircleShape)
+                            .background(entry.color.copy(alpha = if (entry.completed) dimAlpha else 1f)),
+                    )
+                    Spacer(Modifier.width(Space.xs))
+                    Text(
+                        text = category,
                         style = EntryMeta,
                         color = colors.slate,
                         maxLines = 1,
@@ -262,75 +273,7 @@ fun TaskRowItem(
 }
 
 @Composable
-private fun CheckDisc(
-    ring: Color,
-    fill: Color,
-    check: Color,
-    settled: State<Float>,
-    press: State<Float>,
-    lift: Float,
-) {
-    Box(modifier = Modifier.size(nodeBox), contentAlignment = Alignment.Center) {
-        Spacer(
-            Modifier.size(nodeDiameter).drawBehind {
-                val filled = (settled.value + lift * press.value).coerceIn(0f, 1f)
-                val stroke = ringWidth.toPx()
-                val radius = size.minDimension / 2 - stroke / 2
-                val center = Offset(size.width / 2, size.height / 2)
-
-                drawCircle(
-                    color = ring,
-                    radius = radius,
-                    center = center,
-                    alpha = 1f - filled * 0.9f,
-                    style = DrawStroke(width = stroke),
-                )
-
-                if (filled <= 0f) {
-                    return@drawBehind
-                }
-
-                drawCircle(color = fill, radius = radius * (filled / 0.6f).coerceAtMost(1f), center = center)
-
-                val reveal = ((filled - 0.35f) / 0.65f).coerceIn(0f, 1f)
-
-                if (reveal <= 0f) {
-                    return@drawBehind
-                }
-
-                val arm = radius * 0.52f
-                val start = Offset(center.x - arm, center.y)
-                val knee = Offset(center.x - arm * 0.15f, center.y + arm * 0.72f)
-                val tip = Offset(center.x + arm, center.y - arm * 0.6f)
-                val toKnee = (knee - start).getDistance()
-                val toTip = (tip - knee).getDistance()
-                val walked = (toKnee + toTip) * reveal
-                val width = stroke * 1.3f
-
-                drawLine(
-                    color = check,
-                    start = start,
-                    end = lerp(start, knee, (walked / toKnee).coerceAtMost(1f)),
-                    strokeWidth = width,
-                    cap = StrokeCap.Round,
-                )
-
-                if (walked > toKnee) {
-                    drawLine(
-                        color = check,
-                        start = knee,
-                        end = lerp(knee, tip, ((walked - toKnee) / toTip).coerceAtMost(1f)),
-                        strokeWidth = width,
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun PriorityDot(priority: String, hidden: Boolean) {
+private fun PriorityFlag(priority: String, hidden: Boolean) {
     val colors = LocalChronicle.current
 
     val tint = when {
@@ -344,8 +287,8 @@ private fun PriorityDot(priority: String, hidden: Boolean) {
         return
     }
 
-    Spacer(Modifier.size(Stroke.node).clip(CircleShape).background(tint))
-    Spacer(Modifier.width(Space.xs))
+    Spacer(Modifier.width(Space.sm))
+    Glyph(icon = Lucide.Flag, tint = tint, size = 14.dp)
 }
 
 @Composable

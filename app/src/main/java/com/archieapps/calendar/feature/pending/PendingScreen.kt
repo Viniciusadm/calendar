@@ -52,7 +52,7 @@ fun PendingScreen(
 
             Spacer(Modifier.width(Space.md))
 
-            Text("envios", style = MonthTitle.copy(fontSize = 26.sp), color = colors.ink)
+            Text("Envios", style = MonthTitle.copy(fontSize = 24.sp), color = colors.ink)
 
             Spacer(Modifier.weight(1f))
 

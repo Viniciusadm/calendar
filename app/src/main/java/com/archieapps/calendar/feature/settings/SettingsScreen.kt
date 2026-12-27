@@ -71,7 +71,7 @@ fun SettingsScreen(
     ) {
         Spacer(Modifier.height(Space.xl))
 
-        Text("ajustes", style = MonthTitle, color = colors.ink)
+        Text("Ajustes", style = MonthTitle, color = colors.ink)
 
         Spacer(Modifier.height(Space.xl))
 

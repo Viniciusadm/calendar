@@ -285,10 +285,10 @@ fun EventEditor(
 }
 
 private fun editorTitle(draft: EventDraft): String = when {
-    draft.isEditing && draft.isTask -> "editar tarefa"
-    draft.isEditing -> "editar evento"
-    draft.isTask -> "nova tarefa"
-    else -> "novo evento"
+    draft.isEditing && draft.isTask -> "Editar tarefa"
+    draft.isEditing -> "Editar evento"
+    draft.isTask -> "Nova tarefa"
+    else -> "Novo evento"
 }
 
 private fun deadlineCaption(draft: EventDraft): String {

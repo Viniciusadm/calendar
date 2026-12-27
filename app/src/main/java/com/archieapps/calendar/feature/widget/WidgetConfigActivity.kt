@@ -145,7 +145,7 @@ private fun WidgetConfigScreen(
     ) {
         Spacer(Modifier.height(Space.huge))
 
-        Text(text = "widget", style = MonthTitle, color = colors.ink)
+        Text(text = "Widget", style = MonthTitle, color = colors.ink)
 
         Spacer(Modifier.height(Space.xl))
         Section("mostrar")

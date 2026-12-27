@@ -1,5 +1,6 @@
 package com.archieapps.calendar.feature.calendar
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +35,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.archieapps.calendar.design.DayTitle
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.Eyebrow
 import com.archieapps.calendar.design.components.Avatar
@@ -91,13 +93,22 @@ fun MonthScreen(
             accountPhoto = accountPhoto,
         )
 
-        Spacer(Modifier.height(Space.xl))
-        WeekdayStrip()
-        Spacer(Modifier.height(Space.sm))
-
-        MonthPager(state = state, onSelect = onSelect, onShowMonth = onShowMonth)
-
         Spacer(Modifier.height(Space.lg))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(gridShape)
+                .background(colors.surface)
+                .border(Stroke.hairline, colors.hairline, gridShape)
+                .padding(horizontal = Space.xs, vertical = Space.md),
+        ) {
+            WeekdayStrip()
+            Spacer(Modifier.height(Space.xs))
+            MonthPager(state = state, onSelect = onSelect, onShowMonth = onShowMonth)
+        }
+
+        Spacer(Modifier.height(Space.md))
 
         if (state.loading) {
             LinearProgressIndicator(
@@ -106,12 +117,7 @@ fun MonthScreen(
                 trackColor = colors.hairline,
             )
         } else {
-            Spacer(
-                Modifier
-                    .fillMaxWidth()
-                    .height(Stroke.hairline)
-                    .drawBehind { drawLine(colors.hairline, Offset(0f, 0f), Offset(size.width, 0f), size.height) }
-            )
+            Spacer(Modifier.height(Stroke.hairline))
         }
 
         OfflineNote(visible = state.offline && state.error == null, syncedAt = state.syncedAt)
@@ -122,15 +128,11 @@ fun MonthScreen(
             TextAction("Tentar de novo", onRetry, colors.brand, style = Eyebrow)
         }
 
-        Spacer(Modifier.height(Space.xl))
+        Spacer(Modifier.height(Space.md))
 
-        Text(
-            text = dayHeadline(state.selected).uppercase(ptBr),
-            style = Eyebrow,
-            color = colors.slate,
-        )
+        DayHeadline(date = state.selected, count = state.selectedEntries.size)
 
-        Spacer(Modifier.height(Space.lg))
+        Spacer(Modifier.height(Space.sm))
 
         DayAgenda(
             entries = state.selectedEntries,
@@ -158,7 +160,7 @@ private fun MonthHeader(
 
     Row(
         modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = HeaderMinHeight),
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
@@ -168,33 +170,34 @@ private fun MonthHeader(
                 .clickable(onClick = onPickMonth)
                 .semantics { contentDescription = "Escolher mês e ano" }
                 .padding(end = Space.xs),
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = monthName, style = MonthTitle, color = colors.ink, maxLines = 1)
+            Text(text = monthName.replaceFirstChar { it.uppercase(ptBr) }, style = MonthTitle, color = colors.ink, maxLines = 1)
             Spacer(Modifier.width(Space.sm))
             Text(
                 text = state.month.year.toString(),
-                style = MonthTitle.copy(fontSize = 22.sp, letterSpacing = (-0.6).sp),
-                color = colors.slate.copy(alpha = 0.7f),
+                style = MonthTitle.copy(fontWeight = FontWeight.Normal),
+                color = colors.slate,
             )
             Spacer(Modifier.width(Space.sm))
-            Chevron(tint = colors.slate.copy(alpha = 0.7f))
+            Chevron(tint = colors.slate)
         }
 
         Row(
-            verticalAlignment = Alignment.Bottom,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             if (!isCurrentMonth) {
-                TextAction("hoje", onToday, colors.brand, style = Eyebrow, horizontal = Space.sm)
+                TextAction("Hoje", onToday, colors.brand, style = Eyebrow, horizontal = Space.sm)
             }
 
-            SearchButton(label = "Buscar na agenda", onClick = onOpenAgenda)
+            SearchButton(label = "Buscar na agenda", onClick = onOpenAgenda, diameter = 40)
 
             Avatar(
                 initial = accountInitial,
                 label = "Sua conta",
                 photo = accountPhoto,
+                diameter = 40,
                 onClick = onAccount,
             )
         }
@@ -238,7 +241,6 @@ private fun MonthPager(
 private fun Chevron(tint: Color, modifier: Modifier = Modifier) {
     Spacer(
         modifier = modifier
-            .padding(bottom = ChevronLift)
             .size(width = ChevronWidth, height = ChevronHeight)
             .drawBehind {
                 drawLine(
@@ -259,16 +261,33 @@ private fun Chevron(tint: Color, modifier: Modifier = Modifier) {
     )
 }
 
-private val HeaderMinHeight = 48.dp
+private val HeaderMinHeight = 40.dp
 
 private val ChevronWidth = 11.dp
 
 private val ChevronHeight = 6.dp
 
-private val ChevronLift = 8.dp
-
 private const val NEARBY_PAGES = 3
 
+private val gridShape = RoundedCornerShape(20.dp)
+
+@Composable
+private fun DayHeadline(date: LocalDate, count: Int) {
+    val colors = LocalChronicle.current
+
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = dayHeadline(date).replaceFirstChar { it.uppercase(ptBr) },
+            style = DayTitle,
+            color = colors.ink,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+
+        if (count > 0) {
+            Text(if (count == 1) "1 item" else "$count itens", style = EntryMeta, color = colors.slate)
+        }
+    }
+}
 
 private fun dayHeadline(date: LocalDate): String {
     val weekday = date.dayOfWeek.getDisplayName(JavaTextStyle.FULL, ptBr)

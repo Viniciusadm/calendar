@@ -53,7 +53,7 @@ fun Group(label: String, modifier: Modifier = Modifier, first: Boolean = false) 
         Spacer(Modifier.height(Space.xl))
 
         Text(
-            text = label.uppercase(),
+            text = label.replaceFirstChar { it.uppercase() },
             style = Eyebrow,
             color = colors.slate,
             modifier = Modifier.semantics { heading() },

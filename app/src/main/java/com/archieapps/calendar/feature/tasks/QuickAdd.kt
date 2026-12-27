@@ -38,8 +38,8 @@ import com.archieapps.calendar.design.components.TextAction
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 
-private val rowHeight = 64.dp
-private val cardShape = RoundedCornerShape(Space.md)
+private val rowHeight = 56.dp
+private val cardShape = RoundedCornerShape(Space.lg)
 private val nodeBox = 40.dp
 
 @Composable
@@ -75,7 +75,7 @@ fun QuickAdd(
                 Glyph(icon = Lucide.Plus, tint = colors.brand, size = 20.dp)
             }
 
-            Text("nova tarefa", style = EntryTitle, color = colors.slate)
+            Text("Nova tarefa", style = EntryTitle, color = colors.brand)
         }
 
         return

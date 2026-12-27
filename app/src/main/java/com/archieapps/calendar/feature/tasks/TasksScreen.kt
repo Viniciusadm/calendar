@@ -1,10 +1,7 @@
 package com.archieapps.calendar.feature.tasks
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,10 +28,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import com.archieapps.calendar.core.net.TaskSummaryDto
 import com.archieapps.calendar.design.EntryMeta
-import com.archieapps.calendar.design.EntryTitle
 import com.archieapps.calendar.design.Eyebrow
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.MonthTitle
@@ -42,10 +38,9 @@ import com.archieapps.calendar.design.SheetTitle
 import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.Stroke
 import com.archieapps.calendar.design.components.CircleButton
-import com.archieapps.calendar.design.components.Hairline
 import com.archieapps.calendar.design.components.OfflineNote
-import com.archieapps.calendar.design.components.HairlineField
-import com.archieapps.calendar.design.components.Pill
+import com.archieapps.calendar.design.TokenSuccess
+import com.archieapps.calendar.design.components.SearchField
 import com.archieapps.calendar.design.components.TextAction
 import com.archieapps.calendar.feature.calendar.CalendarEntry
 import com.archieapps.calendar.feature.calendar.TaskAction
@@ -57,7 +52,6 @@ import java.time.LocalDate
 
 private const val prefetchRows = 4
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TasksScreen(
     state: TaskListState,
@@ -103,7 +97,7 @@ fun TasksScreen(
             Spacer(Modifier.height(Space.xl))
 
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("tarefas", style = MonthTitle, color = colors.ink)
+                Text("Tarefas", style = MonthTitle, color = colors.ink)
 
                 Spacer(Modifier.weight(1f))
 
@@ -115,7 +109,7 @@ fun TasksScreen(
 
                         if (!searching && state.query.isNotBlank()) onQuery("")
                     },
-                    diameter = 38,
+                    diameter = 40,
                 )
 
                 Spacer(Modifier.width(Space.sm))
@@ -124,12 +118,14 @@ fun TasksScreen(
                     icon = Lucide.ListFilter,
                     label = if (state.activeFilterCount > 0) "Filtros ativos" else "Filtros",
                     onClick = onOpenFilters,
-                    diameter = 38,
+                    diameter = 40,
                     tint = if (state.activeFilterCount > 0) colors.brand else null,
                 )
             }
 
-            Spacer(Modifier.height(Space.xs))
+            Spacer(Modifier.height(Space.sm))
+
+            DayProgress(state.summary)
 
             Text(
                 text = summaryLine(state.summary),
@@ -141,34 +137,19 @@ fun TasksScreen(
             if (searching) {
                 Spacer(Modifier.height(Space.lg))
 
-                HairlineField(
+                SearchField(
                     value = state.draftQuery,
                     onValueChange = onQuery,
-                    label = "",
-                    placeholder = "título da tarefa",
-                    textStyle = EntryTitle,
-                    imeAction = ImeAction.Search,
-                    onImeAction = onSubmitQuery,
+                    placeholder = "Buscar tarefa",
+                    onSearch = onSubmitQuery,
                 )
             }
 
             Spacer(Modifier.height(Space.lg))
 
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                verticalArrangement = Arrangement.spacedBy(Space.sm),
-            ) {
-                TaskFilter.entries.forEach { filter ->
-                    Pill(
-                        label = pillLabel(filter, state.countOf(filter)),
-                        selected = state.filter == filter,
-                        onClick = { onFilter(filter) },
-                    )
-                }
-            }
+            FilterTabs(selected = state.filter, countOf = state::countOf, onFilter = onFilter)
 
-            Spacer(Modifier.height(Space.lg))
+            Spacer(Modifier.height(Space.md))
         }
 
         if (state.loading) {
@@ -178,7 +159,7 @@ fun TasksScreen(
                 trackColor = colors.hairline,
             )
         } else {
-            Hairline()
+            Spacer(Modifier.height(Stroke.hairline))
         }
 
         OfflineNote(
@@ -193,7 +174,7 @@ fun TasksScreen(
             contentPadding = PaddingValues(
                 start = Space.lg,
                 end = Space.lg,
-                top = Space.md,
+                top = Space.xs,
                 bottom = Space.xxl,
             ),
         ) {
@@ -256,6 +237,23 @@ fun TasksScreen(
 }
 
 @Composable
+private fun DayProgress(summary: TaskSummaryDto?) {
+    val day = summary?.day?.takeIf { it.scheduled > 0 } ?: return
+    val colors = LocalChronicle.current
+
+    LinearProgressIndicator(
+        progress = { (day.completed.toFloat() / day.scheduled).coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth().height(6.dp),
+        color = TokenSuccess,
+        trackColor = colors.muted,
+        gapSize = 0.dp,
+        drawStopIndicator = {},
+    )
+
+    Spacer(Modifier.height(Space.sm))
+}
+
+@Composable
 private fun TasksEmpty(filter: TaskFilter, filtered: Boolean, onClearFilters: () -> Unit) {
     val colors = LocalChronicle.current
 
@@ -270,7 +268,7 @@ private fun TasksEmpty(filter: TaskFilter, filtered: Boolean, onClearFilters: ()
             Spacer(Modifier.height(Space.sm))
 
             if (filtered) {
-                TextAction("limpar filtros", onClearFilters, colors.brand, style = Eyebrow)
+                TextAction("Limpar filtros", onClearFilters, colors.brand, style = Eyebrow)
             } else {
                 Text(emptyHint(filter), style = EntryMeta, color = colors.slate)
             }
@@ -293,19 +291,19 @@ private fun TasksTail(state: TaskListState, onRetryTail: () -> Unit, onOpenFilte
             }
 
             state.appending -> Text(
-                text = "carregando mais…",
+                text = "Carregando mais…",
                 style = EntryMeta,
                 color = colors.slate,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
 
             state.truncated -> {
-                Text("há mais do que cabe numa varredura", style = EntryMeta, color = colors.slate)
-                TextAction("estreitar por filtro", onOpenFilters, colors.brand, style = Eyebrow)
+                Text("Há mais do que cabe numa varredura", style = EntryMeta, color = colors.slate)
+                TextAction("Estreitar por filtro", onOpenFilters, colors.brand, style = Eyebrow)
             }
 
             state.rows.size > 6 && state.page >= state.lastPage -> Text(
-                text = tailLine(state).uppercase(),
+                text = tailLine(state),
                 style = Eyebrow,
                 color = colors.slate,
             )
@@ -313,12 +311,9 @@ private fun TasksTail(state: TaskListState, onRetryTail: () -> Unit, onOpenFilte
     }
 }
 
-private fun pillLabel(filter: TaskFilter, count: Int?): String =
-    if (count == null || count == 0) filter.label else "${filter.label} $count"
-
 private fun summaryLine(summary: TaskSummaryDto?): String {
     if (summary == null) {
-        return "carregando…"
+        return "Carregando…"
     }
 
     val parts = buildList {
@@ -331,7 +326,7 @@ private fun summaryLine(summary: TaskSummaryDto?): String {
         summary.rate.percent?.let { add("$it% em ${summary.rate.days} dias") }
     }
 
-    return parts.joinToString(" · ").ifBlank { "sem tarefa marcada para hoje" }
+    return parts.joinToString(" · ").ifBlank { "Sem tarefa marcada para hoje" }
 }
 
 private fun emptyHeadline(filter: TaskFilter): String = when (filter) {
@@ -342,10 +337,10 @@ private fun emptyHeadline(filter: TaskFilter): String = when (filter) {
 }
 
 private fun emptyHint(filter: TaskFilter): String = when (filter) {
-    TaskFilter.Overdue -> "tarefa que repete não entra aqui"
-    TaskFilter.Done -> "o que você marcar aparece aqui"
-    TaskFilter.Upcoming -> "toque em nova tarefa para agendar"
-    else -> "toque em nova tarefa para começar"
+    TaskFilter.Overdue -> "Tarefa que repete não entra aqui"
+    TaskFilter.Done -> "O que você marcar aparece aqui"
+    TaskFilter.Upcoming -> "Toque em nova tarefa para agendar"
+    else -> "Toque em nova tarefa para começar"
 }
 
 private fun tailLine(state: TaskListState): String =

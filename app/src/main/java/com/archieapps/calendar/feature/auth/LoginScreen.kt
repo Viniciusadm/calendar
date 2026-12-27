@@ -52,7 +52,7 @@ fun LoginScreen(
         ) {
             Text("sua agenda", style = Eyebrow, color = colors.slate)
             Spacer(Modifier.height(Space.sm))
-            Text("entrar", style = MonthTitle, color = colors.ink)
+            Text("Entrar", style = MonthTitle, color = colors.ink)
 
             Spacer(Modifier.height(Space.xxl))
 

@@ -25,9 +25,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.archieapps.calendar.design.Eyebrow
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
+import com.archieapps.calendar.design.TabLabel
 
 data class TabItem(
     val label: String,
@@ -35,7 +35,7 @@ data class TabItem(
     val badge: Int? = null,
 )
 
-private val barHeight = 56.dp
+private val barHeight = 60.dp
 
 private val dot = 6.dp
 
@@ -101,7 +101,7 @@ private fun TabCell(
 
         Spacer(Modifier.height(Space.xs))
 
-        Text(item.label, style = Eyebrow, color = tint)
+        Text(item.label.replaceFirstChar { it.uppercase() }, style = TabLabel, color = tint)
     }
 }
 

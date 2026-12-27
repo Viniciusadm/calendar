@@ -19,15 +19,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.archieapps.calendar.design.DayTitle
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.EntryTitle
 import com.archieapps.calendar.design.Eyebrow
@@ -38,11 +37,10 @@ import com.archieapps.calendar.design.Stroke
 import com.archieapps.calendar.design.components.CircleButton
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
-import com.archieapps.calendar.design.components.Hairline
 import com.archieapps.calendar.design.components.OfflineNote
-import com.archieapps.calendar.design.components.HairlineField
 import com.archieapps.calendar.design.components.Pill
 import com.archieapps.calendar.design.components.PillRow
+import com.archieapps.calendar.design.components.SearchField
 import com.archieapps.calendar.design.components.TextAction
 import com.archieapps.calendar.feature.calendar.CalendarEntry
 import com.archieapps.calendar.feature.calendar.DayAgenda
@@ -108,7 +106,7 @@ fun AgendaScreen(
                 trackColor = colors.hairline,
             )
         } else {
-            Hairline()
+            Spacer(Modifier.height(Stroke.hairline))
         }
 
         OfflineNote(
@@ -135,7 +133,7 @@ fun AgendaScreen(
             contentPadding = PaddingValues(
                 start = Space.lg,
                 end = Space.lg,
-                top = Space.lg,
+                top = 0.dp,
                 bottom = Space.fabClearance,
             ),
         ) {
@@ -177,32 +175,30 @@ private fun AgendaHeader(
 
             Spacer(Modifier.width(Space.md))
 
-            Text("agenda", style = MonthTitle.copy(fontSize = 26.sp), color = colors.ink)
+            Text("Agenda", style = MonthTitle.copy(fontSize = 24.sp), color = colors.ink)
 
             Spacer(Modifier.weight(1f))
 
             if (activeCount > 0) {
-                TextAction("limpar", onClearFilters, colors.brand, style = Eyebrow, horizontal = Space.sm)
+                TextAction("Limpar", onClearFilters, colors.brand, style = Eyebrow, horizontal = Space.sm)
             }
         }
 
         Spacer(Modifier.height(Space.lg))
 
-        HairlineField(
+        SearchField(
             value = query,
             onValueChange = onQuery,
-            label = "buscar",
-            placeholder = "título do evento",
-            imeAction = ImeAction.Search,
-            onImeAction = onSubmitQuery,
+            placeholder = "Buscar na agenda",
+            onSearch = onSubmitQuery,
         )
 
-        Spacer(Modifier.height(Space.lg))
+        Spacer(Modifier.height(Space.md))
 
         PillRow {
             Pill(label = fromLabel, selected = false, onClick = onOpenFilters)
             Pill(
-                label = if (activeCount > 0) "filtros · $activeCount" else "filtros",
+                label = if (activeCount > 0) "Filtros · $activeCount" else "Filtros",
                 selected = activeCount > 0,
                 onClick = onOpenFilters,
             )
@@ -215,16 +211,24 @@ private fun AgendaHeader(
 @Composable
 private fun DayHeader(label: String, relative: String?) {
     val colors = LocalChronicle.current
-    val caption = if (relative == null) label else "$label · $relative"
 
-    Text(
-        text = caption.uppercase(),
-        style = Eyebrow,
-        color = colors.slate,
+    Row(
         modifier = Modifier
-            .padding(top = Space.md, bottom = Space.md)
-            .semantics { heading() },
-    )
+            .padding(top = Space.lg, bottom = Space.sm)
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = (relative ?: label).replaceFirstChar { it.uppercase() },
+            style = DayTitle,
+            color = if (relative == "hoje") colors.brand else colors.ink,
+        )
+
+        if (relative != null) {
+            Text(label, style = EntryMeta, color = colors.slate)
+        }
+    }
 }
 
 @Composable
@@ -242,14 +246,14 @@ private fun AgendaTail(state: AgendaState, onRetryTail: () -> Unit) {
             }
 
             state.appending -> Text(
-                text = "carregando mais…",
+                text = "Carregando mais…",
                 style = EntryMeta,
                 color = colors.slate,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
 
             state.days.isNotEmpty() && !state.hasMore -> Text(
-                text = "fim da agenda".uppercase(),
+                text = "Fim da agenda",
                 style = Eyebrow,
                 color = colors.slate,
             )
@@ -269,7 +273,7 @@ private fun AgendaEmpty(filtered: Boolean, onClearFilters: () -> Unit) {
         )
 
         if (filtered) {
-            TextAction("limpar filtros", onClearFilters, colors.brand, style = Eyebrow)
+            TextAction("Limpar filtros", onClearFilters, colors.brand, style = Eyebrow)
         }
     }
 }
@@ -277,5 +281,5 @@ private fun AgendaEmpty(filtered: Boolean, onClearFilters: () -> Unit) {
 private fun fromLabel(from: LocalDate): String {
     val today = LocalDate.now()
 
-    return if (from == today) "a partir de hoje" else "a partir de ${shortDate(from, today)}"
+    return if (from == today) "A partir de hoje" else "A partir de ${shortDate(from, today)}"
 }

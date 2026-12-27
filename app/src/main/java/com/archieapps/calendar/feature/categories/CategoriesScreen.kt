@@ -75,7 +75,7 @@ fun CategoriesScreen(
 
             Spacer(Modifier.width(Space.md))
 
-            Text("categorias", style = MonthTitle.copy(fontSize = 26.sp), color = colors.ink)
+            Text("Categorias", style = MonthTitle.copy(fontSize = 24.sp), color = colors.ink)
 
             Spacer(Modifier.weight(1f))
 
