@@ -26,7 +26,7 @@ The backend address is read at build time from `env.properties` in the repositor
 cp env.properties.example env.properties
 ```
 
-Without the file the build uses `http://10.0.2.2:8001/`, which is the host machine as seen from the Android emulator. A missing trailing slash is added by the build.
+Without the file the build fails. A missing trailing slash is added by the build.
 
 ## Build and run
 
