@@ -19,9 +19,11 @@ import com.archieapps.calendar.core.outbox.OutboxLane
 import com.archieapps.calendar.core.outbox.OutboxWorker
 import com.archieapps.calendar.core.store.Settings
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -397,7 +399,7 @@ class CalendarRepository(
         db.occurrences().markEverythingStale()
     }
 
-    suspend fun forget() {
+    suspend fun forget() = withContext(Dispatchers.IO) {
         db.clearAllTables()
     }
 
