@@ -45,6 +45,27 @@ val Eyebrow = TextStyle(
     letterSpacing = 1.8.sp,
 )
 
+val FieldLabel = TextStyle(
+    fontFamily = Sans,
+    fontWeight = FontWeight.Medium,
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+)
+
+val FieldText = TextStyle(
+    fontFamily = Sans,
+    fontWeight = FontWeight.Normal,
+    fontSize = 16.sp,
+    lineHeight = 22.sp,
+)
+
+val PillLabel = TextStyle(
+    fontFamily = Sans,
+    fontWeight = FontWeight.Medium,
+    fontSize = 14.sp,
+    lineHeight = 18.sp,
+)
+
 val SheetTitle = TextStyle(
     fontFamily = Sans,
     fontWeight = FontWeight.Light,

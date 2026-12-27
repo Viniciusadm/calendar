@@ -17,7 +17,7 @@ import com.archieapps.calendar.design.SheetTitle
 import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.colorFromValue
 import com.archieapps.calendar.design.components.Pill
-import com.archieapps.calendar.design.components.ScrollingPills
+import com.archieapps.calendar.design.components.PillRow
 import com.archieapps.calendar.design.components.Section
 import com.archieapps.calendar.design.components.TextAction
 
@@ -57,7 +57,7 @@ fun TaskFilterSheet(
         if (categories.isNotEmpty()) {
             Section("categorias", top = Space.xl)
 
-            ScrollingPills {
+            PillRow {
                 categories.forEach { category ->
                     Pill(
                         label = category.name,
@@ -71,7 +71,7 @@ fun TaskFilterSheet(
 
         Section("prioridade", top = Space.xl)
 
-        ScrollingPills {
+        PillRow {
             taskPriorities.forEach { (value, label) ->
                 Pill(
                     label = label,

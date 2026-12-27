@@ -3,16 +3,15 @@ package com.archieapps.calendar.design.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -24,8 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.LocalChronicle
+import com.archieapps.calendar.design.PillLabel
 import com.archieapps.calendar.design.Space
 
 private val pillShape = RoundedCornerShape(Space.md)
@@ -90,6 +89,7 @@ private fun PillBody(
             .background(background)
             .border(width = 1.dp, color = borderColor, shape = pillShape)
             .clickable(onClick = onClick)
+            .heightIn(min = 40.dp)
             .padding(horizontal = Space.md, vertical = Space.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -98,21 +98,7 @@ private fun PillBody(
             Spacer(Modifier.width(Space.sm))
         }
 
-        Text(text = label, style = EntryMeta, color = labelColor)
-    }
-}
-
-@Composable
-fun ScrollingPills(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content()
+        Text(text = label, style = PillLabel, color = labelColor)
     }
 }
 
@@ -121,10 +107,10 @@ fun PillRow(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(Space.sm),
         content = { content() },
     )
 }

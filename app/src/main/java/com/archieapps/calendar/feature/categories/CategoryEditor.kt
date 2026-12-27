@@ -28,7 +28,7 @@ import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.paletteTokens
 import com.archieapps.calendar.design.components.HairlineField
 import com.archieapps.calendar.design.components.Pill
-import com.archieapps.calendar.design.components.ScrollingPills
+import com.archieapps.calendar.design.components.PillRow
 import com.archieapps.calendar.design.components.Section
 import com.archieapps.calendar.design.components.TextAction
 
@@ -77,7 +77,7 @@ fun CategoryEditor(
 
         Spacer(Modifier.height(Space.xl))
         Section("cor")
-        ScrollingPills {
+        PillRow {
             paletteTokens.forEach { token ->
                 Pill(
                     label = token.label,
@@ -100,7 +100,7 @@ fun CategoryEditor(
 
         Spacer(Modifier.height(Space.xl))
         Section("prioridade padrão")
-        ScrollingPills {
+        PillRow {
             priorityChoices.forEach { (value, label) ->
                 Pill(
                     label = label,

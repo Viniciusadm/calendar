@@ -24,7 +24,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
-import com.archieapps.calendar.design.Eyebrow
+import com.archieapps.calendar.design.FieldLabel
+import com.archieapps.calendar.design.FieldText
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.Stroke
@@ -35,7 +36,7 @@ fun HairlineField(
     onValueChange: (String) -> Unit,
     label: String,
     placeholder: String = "",
-    textStyle: TextStyle = Eyebrow,
+    textStyle: TextStyle = FieldText,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -51,7 +52,7 @@ fun HairlineField(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (label.isNotBlank()) {
-            Text(label.uppercase(), style = Eyebrow, color = colors.slate)
+            Text(label.replaceFirstChar { it.uppercase() }, style = FieldLabel, color = colors.slate)
             Spacer(Modifier.height(Space.sm))
         }
 

@@ -28,7 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.archieapps.calendar.design.ButtonLabel
-import com.archieapps.calendar.design.Eyebrow
+import com.archieapps.calendar.design.FieldLabel
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.Stroke
@@ -55,7 +55,7 @@ fun MonthPickerSheet(
             .fillMaxWidth()
             .padding(horizontal = Space.lg),
     ) {
-        Text("ir para".uppercase(), style = Eyebrow, color = colors.slate)
+        Text("Ir para", style = FieldLabel, color = colors.slate)
 
         Spacer(Modifier.height(Space.lg))
 

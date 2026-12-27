@@ -42,7 +42,6 @@ import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.colorFromToken
 import com.archieapps.calendar.design.components.Pill
 import com.archieapps.calendar.design.components.PillRow
-import com.archieapps.calendar.design.components.ScrollingPills
 import com.archieapps.calendar.design.components.Section
 import com.archieapps.calendar.design.components.Stepper
 import com.archieapps.calendar.design.components.SwitchRow
@@ -150,7 +149,7 @@ private fun WidgetConfigScreen(
 
         Spacer(Modifier.height(Space.xl))
         Section("mostrar")
-        ScrollingPills {
+        PillRow {
             widgetFilters.forEach { (value, label) ->
                 Pill(label, config.filter == value, { onChange { it.copy(filter = value) } })
             }
@@ -158,7 +157,7 @@ private fun WidgetConfigScreen(
 
         Spacer(Modifier.height(Space.xl))
         Section("prioridade mínima")
-        ScrollingPills {
+        PillRow {
             widgetPriorities.forEach { (value, label) ->
                 Pill(label, config.minPriority == value, { onChange { it.copy(minPriority = value) } })
             }
@@ -178,7 +177,7 @@ private fun WidgetConfigScreen(
 
             Spacer(Modifier.height(Space.sm))
 
-            ScrollingPills {
+            PillRow {
                 categories.forEach { category ->
                     Pill(
                         label = category.pillLabel(),

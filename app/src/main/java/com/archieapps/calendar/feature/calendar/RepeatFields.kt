@@ -12,7 +12,7 @@ import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.components.DateStepper
 import com.archieapps.calendar.design.components.Pill
-import com.archieapps.calendar.design.components.ScrollingPills
+import com.archieapps.calendar.design.components.PillRow
 import com.archieapps.calendar.design.components.Section
 import com.archieapps.calendar.design.components.Stepper
 import java.time.LocalDate
@@ -32,7 +32,7 @@ fun RepeatFields(
     Column(modifier = modifier.fillMaxWidth()) {
         Section("repetir")
 
-        ScrollingPills {
+        PillRow {
             RecurrencePreset.entries.forEach { candidate ->
                 Pill(
                     label = candidate.label,
@@ -50,7 +50,7 @@ fun RepeatFields(
             Spacer(Modifier.height(Space.lg))
             Section("nos dias")
 
-            ScrollingPills {
+            PillRow {
                 weekOrder.forEach { day ->
                     Pill(
                         label = weekdayShort(day),
@@ -90,7 +90,7 @@ fun RepeatFields(
             Spacer(Modifier.height(Space.lg))
             Section("no mês")
 
-            ScrollingPills {
+            PillRow {
                 Pill(
                     label = "todo dia ${date.dayOfMonth}",
                     selected = rule.monthlyMode == MonthlyMode.DayOfMonth,
@@ -117,7 +117,7 @@ fun RepeatFields(
             Spacer(Modifier.height(Space.lg))
             Section("termina")
 
-            ScrollingPills {
+            PillRow {
                 Pill("nunca", rule.ending == RepeatEnding.Never, { onRule { it.copy(ending = RepeatEnding.Never) } })
                 Pill("após", rule.ending == RepeatEnding.Count, { onRule { it.copy(ending = RepeatEnding.Count) } })
                 Pill("em", rule.ending == RepeatEnding.Until, { onRule { it.copy(ending = RepeatEnding.Until) } })

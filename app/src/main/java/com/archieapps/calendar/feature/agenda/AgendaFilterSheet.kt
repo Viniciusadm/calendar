@@ -18,7 +18,7 @@ import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.colorFromValue
 import com.archieapps.calendar.design.components.DateStepper
 import com.archieapps.calendar.design.components.Pill
-import com.archieapps.calendar.design.components.ScrollingPills
+import com.archieapps.calendar.design.components.PillRow
 import com.archieapps.calendar.design.components.Section
 import com.archieapps.calendar.design.components.TextAction
 import java.time.LocalDate
@@ -70,7 +70,7 @@ fun AgendaFilterSheet(
         if (categories.isNotEmpty()) {
             Section("categorias", top = Space.xl)
 
-            ScrollingPills {
+            PillRow {
                 categories.forEach { category ->
                     Pill(
                         label = category.name,
@@ -84,7 +84,7 @@ fun AgendaFilterSheet(
 
         Section("tipos", top = Space.xl)
 
-        ScrollingPills {
+        PillRow {
             agendaKinds.forEach { (value, label) ->
                 Pill(
                     label = label,
@@ -96,7 +96,7 @@ fun AgendaFilterSheet(
 
         Section("natureza", top = Space.xl)
 
-        ScrollingPills {
+        PillRow {
             agendaNatures.forEach { (value, label) ->
                 Pill(
                     label = label,

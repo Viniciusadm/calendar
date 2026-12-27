@@ -15,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.archieapps.calendar.core.net.CategoryDto
 import com.archieapps.calendar.design.EntryMeta
-import com.archieapps.calendar.design.Eyebrow
+import com.archieapps.calendar.design.FieldLabel
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.SheetTitle
 import com.archieapps.calendar.design.Space
@@ -48,7 +48,7 @@ fun CategoryDeletePrompt(
 
         if (summary != null && targets.isNotEmpty()) {
             Spacer(Modifier.height(Space.xl))
-            Text("MOVER PARA", style = Eyebrow, color = colors.slate)
+            Text("Mover para", style = FieldLabel, color = colors.slate)
             Spacer(Modifier.height(Space.sm))
 
             Row(

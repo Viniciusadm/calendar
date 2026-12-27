@@ -20,11 +20,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import com.archieapps.calendar.core.action.TaskActions
 import com.archieapps.calendar.core.net.CategoryDto
+import com.archieapps.calendar.design.AzureDim
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.ButtonLabel
 import com.archieapps.calendar.design.Eyebrow
@@ -39,7 +41,6 @@ import com.archieapps.calendar.design.components.DateStepper
 import com.archieapps.calendar.design.components.HairlineField
 import com.archieapps.calendar.design.components.Pill
 import com.archieapps.calendar.design.components.PillRow
-import com.archieapps.calendar.design.components.ScrollingPills
 import com.archieapps.calendar.design.components.Section
 import com.archieapps.calendar.design.components.Stepper
 import com.archieapps.calendar.design.components.TextAction
@@ -82,21 +83,28 @@ fun EventEditor(
             .padding(horizontal = Space.lg),
     ) {
         Text(
-            text = if (draft.isEditing) "editar" else "novo",
+            text = editorTitle(draft),
             style = MonthTitle,
             color = colors.ink,
         )
+
+        Spacer(Modifier.height(Space.lg))
+        PillRow {
+            Pill("evento", !draft.isTask, { onChange { it.copy(isTask = false) } })
+            Pill("tarefa", draft.isTask, { onChange { it.copy(isTask = true) } })
+        }
 
         Spacer(Modifier.height(Space.xl))
 
         HairlineField(
             value = draft.title,
             onValueChange = { value -> onChange { it.copy(title = value) } },
-            label = "o quê",
+            label = "título",
+            placeholder = if (draft.isTask) "o que precisa ser feito" else "o que vai acontecer",
             textStyle = SheetTitle,
         )
 
-        Spacer(Modifier.height(Space.md))
+        Spacer(Modifier.height(Space.lg))
 
         HairlineField(
             value = draft.description,
@@ -104,13 +112,6 @@ fun EventEditor(
             label = "detalhes",
             placeholder = "opcional",
         )
-
-        Spacer(Modifier.height(Space.xl))
-        Section("tipo")
-        PillRow {
-            Pill("evento", !draft.isTask, { onChange { it.copy(isTask = false) } })
-            Pill("tarefa", draft.isTask, { onChange { it.copy(isTask = true) } })
-        }
 
         Spacer(Modifier.height(Space.xl))
         Section("quando")
@@ -124,17 +125,14 @@ fun EventEditor(
 
         if (!draft.allDay) {
             Spacer(Modifier.height(Space.md))
-            HairlineField(
-                value = draft.time,
-                onValueChange = { value -> onChange { it.copy(time = value.take(5)) } },
-                label = "hora (hh:mm)",
-                placeholder = "19:00",
-                keyboardType = KeyboardType.Number,
+            TimeField(
+                time = draft.time,
+                onTime = { value -> onChange { it.copy(time = value) } },
             )
 
-            Spacer(Modifier.height(Space.md))
+            Spacer(Modifier.height(Space.lg))
             Section("duração")
-            ScrollingPills {
+            PillRow {
                 durations.forEach { (minutes, label) ->
                     Pill(label, draft.durationMinutes == minutes, { onChange { it.copy(durationMinutes = minutes) } })
                 }
@@ -232,7 +230,7 @@ fun EventEditor(
         if (categories.isNotEmpty()) {
             Spacer(Modifier.height(Space.xl))
             Section("categoria")
-            ScrollingPills {
+            PillRow {
                 categories.forEach { category ->
                     Pill(
                         label = category.pillLabel(),
@@ -246,7 +244,7 @@ fun EventEditor(
 
         Spacer(Modifier.height(Space.xl))
         Section("prioridade")
-        ScrollingPills {
+        PillRow {
             listOf("none" to "nenhuma", "low" to "baixa", "medium" to "média", "high" to "alta")
                 .forEach { (value, label) ->
                     Pill(label, draft.priority == value, { onChange { it.copy(priority = value) } })
@@ -255,7 +253,7 @@ fun EventEditor(
 
         Spacer(Modifier.height(Space.xl))
         Section("lembrete")
-        ScrollingPills {
+        PillRow {
             reminderChoices.forEach { (label, minutes) ->
                 Pill(label, draft.reminderMinutes == minutes, { onChange { it.copy(reminderMinutes = minutes) } })
             }
@@ -266,8 +264,8 @@ fun EventEditor(
         Button(
             onClick = onSave,
             enabled = draft.canSave && !saving,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = colors.brand),
+            modifier = Modifier.fillMaxWidth().height(Space.huge),
+            colors = ButtonDefaults.buttonColors(containerColor = AzureDim, contentColor = Color.White),
         ) {
             Text(if (saving) "Salvando…" else "Salvar", style = ButtonLabel)
         }
@@ -284,6 +282,13 @@ fun EventEditor(
 
         Spacer(Modifier.height(Space.xl))
     }
+}
+
+private fun editorTitle(draft: EventDraft): String = when {
+    draft.isEditing && draft.isTask -> "editar tarefa"
+    draft.isEditing -> "editar evento"
+    draft.isTask -> "nova tarefa"
+    else -> "novo evento"
 }
 
 private fun deadlineCaption(draft: EventDraft): String {
