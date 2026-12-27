@@ -71,7 +71,7 @@ fun AppPickerDialog(onPick: (InstalledApp) -> Unit, onDismiss: () -> Unit) {
                 .background(colors.surface)
                 .padding(horizontal = Space.lg, vertical = Space.xl),
         ) {
-            Text("escolher aplicativo", style = SheetTitle, color = colors.ink)
+            Text("Escolher aplicativo", style = SheetTitle, color = colors.ink)
 
             Spacer(Modifier.height(Space.lg))
 
@@ -79,15 +79,15 @@ fun AppPickerDialog(onPick: (InstalledApp) -> Unit, onDismiss: () -> Unit) {
                 value = query,
                 onValueChange = { query = it },
                 label = "",
-                placeholder = "buscar",
+                placeholder = "Buscar",
             )
 
             Spacer(Modifier.height(Space.md))
 
             if (apps.isEmpty()) {
-                Text("carregando…", style = EntryMeta, color = colors.slate)
+                Text("Carregando…", style = EntryMeta, color = colors.slate)
             } else if (shown.isEmpty()) {
-                Text("nenhum aplicativo encontrado", style = EntryMeta, color = colors.slate)
+                Text("Nenhum aplicativo encontrado", style = EntryMeta, color = colors.slate)
             }
 
             LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {

@@ -4,10 +4,10 @@ import android.icu.text.BreakIterator
 import com.archieapps.calendar.core.net.CategoryDto
 
 val priorityChoices: List<Pair<String, String>> = listOf(
-    "none" to "nenhuma",
-    "low" to "baixa",
-    "medium" to "média",
-    "high" to "alta",
+    "none" to "Nenhuma",
+    "low" to "Baixa",
+    "medium" to "Média",
+    "high" to "Alta",
 )
 
 val CategoryDto.emoji: String?
@@ -50,8 +50,8 @@ fun CategoryDto.linkSummary(): String? {
 }
 
 fun CategoryDto.metaLine(): String = buildList {
-    if (isDefault) add("padrão")
-    if (!active) add("arquivada")
-    if (defaultPriority != "none") add("prioridade ${priorityLabel()}")
+    if (isDefault) add("Padrão")
+    if (!active) add("Arquivada")
+    if (defaultPriority != "none") add("prioridade ${priorityLabel().lowercase()}")
     linkSummary()?.let { add(it) }
 }.joinToString(" · ")

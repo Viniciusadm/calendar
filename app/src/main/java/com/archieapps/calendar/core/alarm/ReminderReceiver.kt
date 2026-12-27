@@ -67,10 +67,10 @@ class ReminderReceiver : BroadcastReceiver() {
 
             val lead = when {
                 entry.label != null -> entry.label
-                entry.minutesBefore == 0 -> "agora"
-                entry.minutesBefore < 60 -> "em ${entry.minutesBefore} min"
-                entry.minutesBefore < 1440 -> "em ${entry.minutesBefore / 60} h"
-                else -> "em ${entry.minutesBefore / 1440} dia(s)"
+                entry.minutesBefore == 0 -> "Agora"
+                entry.minutesBefore < 60 -> "Em ${entry.minutesBefore} min"
+                entry.minutesBefore < 1440 -> "Em ${entry.minutesBefore / 60} h"
+                else -> "Em ${entry.minutesBefore / 1440} dia(s)"
             }
 
             return listOfNotNull(

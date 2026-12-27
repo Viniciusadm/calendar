@@ -36,7 +36,7 @@ fun CategoryDeletePrompt(
     val summary = category.linkSummary()
 
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = Space.lg)) {
-        Text("excluir ${category.name}", style = SheetTitle, color = colors.ink)
+        Text("Excluir ${category.name}", style = SheetTitle, color = colors.ink)
 
         Spacer(Modifier.height(Space.sm))
 

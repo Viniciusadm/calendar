@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.EntryClock
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.EntryTitle
@@ -123,8 +124,8 @@ private fun AgendaRow(entry: CalendarEntry, onOpen: () -> Unit, onToggle: () -> 
             )
 
             val meta = buildList {
-                if (entry.agency == Agency.Happened) add("marco")
-                entry.note?.let { add(it) }
+                if (entry.agency == Agency.Happened) add("Marco")
+                entry.note?.let { add(it.capitalized()) }
                 entry.categoryName?.let { add(it) }
             }
 

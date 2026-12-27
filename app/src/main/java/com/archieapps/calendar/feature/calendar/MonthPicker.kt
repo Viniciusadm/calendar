@@ -36,7 +36,7 @@ import com.archieapps.calendar.design.components.Pill
 import java.time.YearMonth
 
 private val monthLabels =
-    listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+    listOf("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
 
 @Composable
 fun MonthPickerSheet(
@@ -96,7 +96,7 @@ fun MonthPickerSheet(
             }
         }
 
-        Spacer(Modifier.height(Space.xl))
+        Spacer(Modifier.height(Space.lg))
     }
 }
 
@@ -120,7 +120,8 @@ private fun MonthCell(
 
     val ink = when {
         !reachable -> colors.slate.copy(alpha = 0.3f)
-        selected || isThisMonth -> colors.brand
+        selected -> colors.onBrandSoft
+        isThisMonth -> colors.brand
         else -> colors.ink
     }
 

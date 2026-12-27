@@ -43,7 +43,7 @@ fun Pill(
 
     PillBody(
         label = label,
-        labelColor = if (selected) colors.brand else colors.slate,
+        labelColor = if (selected) colors.onBrandSoft else colors.slate,
         borderColor = if (selected) colors.brand.copy(alpha = borderAlpha) else colors.hairline,
         background = if (selected) colors.brandSoft else colors.surface,
         dot = dot,

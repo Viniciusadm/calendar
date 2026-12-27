@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
@@ -21,39 +26,37 @@ import java.time.LocalDate
 fun RepeatFields(
     date: LocalDate,
     rule: Recurrence,
-    onDate: (LocalDate) -> Unit,
     onRule: ((Recurrence) -> Recurrence) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalChronicle.current
     val today = LocalDate.now()
-    val preset = presetOf(rule, date, today)
+    val detected = presetOf(rule, date, today).let { if (it == RecurrencePreset.Today) RecurrencePreset.Once else it }
+    var customizing by remember { mutableStateOf(detected == RecurrencePreset.Custom) }
+    val preset = if (customizing) RecurrencePreset.Custom else detected
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Section("repetir")
-
         PillRow {
-            RecurrencePreset.entries.forEach { candidate ->
+            RecurrencePreset.entries.filter { it != RecurrencePreset.Today }.forEach { candidate ->
                 Pill(
                     label = candidate.label,
                     selected = preset == candidate,
                     onClick = {
-                        if (candidate == RecurrencePreset.Today) onDate(today)
-
+                        customizing = candidate == RecurrencePreset.Custom
                         onRule { current -> candidate.ruleFor(date, current) }
                     },
                 )
             }
         }
 
-        if (rule.unit == RepeatUnit.Week) {
+        if (rule.unit == RepeatUnit.Week && preset != RecurrencePreset.Weekdays) {
             Spacer(Modifier.height(Space.lg))
             Section("nos dias")
 
             PillRow {
                 weekOrder.forEach { day ->
                     Pill(
-                        label = weekdayShort(day),
+                        label = weekdayShort(day).capitalized(),
                         selected = day in rule.weekdays,
                         onClick = {
                             onRule { current ->
@@ -77,6 +80,26 @@ fun RepeatFields(
             Spacer(Modifier.height(Space.lg))
             Section("a cada")
 
+            PillRow {
+                RepeatUnit.entries.forEach { choice ->
+                    Pill(
+                        label = choice.one.capitalized(),
+                        selected = unit == choice,
+                        onClick = {
+                            onRule { current ->
+                                current.copy(
+                                    unit = choice,
+                                    weekdays = if (choice == RepeatUnit.Week) setOf(date.dayOfWeek) else emptySet(),
+                                    monthlyMode = MonthlyMode.DayOfMonth,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(Space.md))
+
             Stepper(
                 value = rule.interval,
                 onChange = { value -> onRule { it.copy(interval = value) } },
@@ -92,12 +115,12 @@ fun RepeatFields(
 
             PillRow {
                 Pill(
-                    label = "todo dia ${date.dayOfMonth}",
+                    label = "Todo dia ${date.dayOfMonth}",
                     selected = rule.monthlyMode == MonthlyMode.DayOfMonth,
                     onClick = { onRule { it.copy(monthlyMode = MonthlyMode.DayOfMonth) } },
                 )
                 Pill(
-                    label = "toda ${ordinalLabel(ordinalOf(date))} ${weekdayName(date.dayOfWeek)}",
+                    label = "Toda ${ordinalLabel(ordinalOf(date))} ${weekdayName(date.dayOfWeek)}",
                     selected = rule.monthlyMode == MonthlyMode.WeekdayOfMonth,
                     onClick = { onRule { it.copy(monthlyMode = MonthlyMode.WeekdayOfMonth) } },
                 )
@@ -106,7 +129,7 @@ fun RepeatFields(
             if (rule.monthlyMode == MonthlyMode.DayOfMonth && date.dayOfMonth > 28) {
                 Spacer(Modifier.height(Space.sm))
                 Text(
-                    text = "meses sem o dia ${date.dayOfMonth} são pulados",
+                    text = "Meses sem o dia ${date.dayOfMonth} são pulados",
                     style = EntryMeta,
                     color = colors.slate,
                 )
@@ -118,9 +141,9 @@ fun RepeatFields(
             Section("termina")
 
             PillRow {
-                Pill("nunca", rule.ending == RepeatEnding.Never, { onRule { it.copy(ending = RepeatEnding.Never) } })
-                Pill("após", rule.ending == RepeatEnding.Count, { onRule { it.copy(ending = RepeatEnding.Count) } })
-                Pill("em", rule.ending == RepeatEnding.Until, { onRule { it.copy(ending = RepeatEnding.Until) } })
+                Pill("Nunca", rule.ending == RepeatEnding.Never, { onRule { it.copy(ending = RepeatEnding.Never) } })
+                Pill("Após", rule.ending == RepeatEnding.Count, { onRule { it.copy(ending = RepeatEnding.Count) } })
+                Pill("Em uma data", rule.ending == RepeatEnding.Until, { onRule { it.copy(ending = RepeatEnding.Until) } })
             }
 
             when (rule.ending) {
@@ -148,8 +171,9 @@ fun RepeatFields(
             }
         }
 
-        Spacer(Modifier.height(Space.md))
-
-        Text(rule.summary(date), style = EntryMeta, color = colors.brand)
+        if (rule.repeats) {
+            Spacer(Modifier.height(Space.md))
+            Text(rule.summary(date).capitalized(), style = EntryMeta, color = colors.slate)
+        }
     }
 }

@@ -41,10 +41,10 @@ fun OfflineNote(
 
 fun offlineCaption(syncedAt: Long?): String {
     if (syncedAt == null || syncedAt <= 0L) {
-        return "offline — sem dados guardados ainda"
+        return "Offline — sem dados guardados ainda"
     }
 
     val moment = Instant.ofEpochMilli(syncedAt).atZone(ZoneId.systemDefault())
 
-    return "offline — dados de ${clock.format(moment)}"
+    return "Offline — dados de ${clock.format(moment)}"
 }

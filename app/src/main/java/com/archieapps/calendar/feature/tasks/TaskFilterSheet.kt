@@ -22,10 +22,10 @@ import com.archieapps.calendar.design.components.Section
 import com.archieapps.calendar.design.components.TextAction
 
 val taskPriorities: List<Pair<String, String>> = listOf(
-    "high" to "alta",
-    "medium" to "média",
-    "low" to "baixa",
-    "none" to "nenhuma",
+    "high" to "Alta",
+    "medium" to "Média",
+    "low" to "Baixa",
+    "none" to "Nenhuma",
 )
 
 @Composable
@@ -45,12 +45,12 @@ fun TaskFilterSheet(
             .padding(horizontal = Space.lg, vertical = Space.lg),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("filtros", style = SheetTitle, color = colors.ink)
+            Text("Filtros", style = SheetTitle, color = colors.ink)
 
             Spacer(Modifier.weight(1f))
 
             if (state.activeFilterCount > 0) {
-                TextAction("limpar", onClear, colors.brand, style = Eyebrow, horizontal = Space.sm)
+                TextAction("Limpar", onClear, colors.brand, style = Eyebrow, horizontal = Space.sm)
             }
         }
 
@@ -81,6 +81,6 @@ fun TaskFilterSheet(
             }
         }
 
-        Spacer(Modifier.height(Space.xxl))
+        Spacer(Modifier.height(Space.lg))
     }
 }

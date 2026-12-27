@@ -19,10 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.archieapps.calendar.design.AzureDim
 import com.archieapps.calendar.design.DayNumeral
 import com.archieapps.calendar.design.DayNumeralStrong
 import com.archieapps.calendar.design.LocalChronicle
@@ -94,8 +92,8 @@ private fun DayCell(
     val colors = LocalChronicle.current
 
     val numeralColor = when {
-        isSelected -> Color.White
-        isToday -> colors.brand
+        isSelected -> colors.onBrandFill
+        isToday -> colors.onBrandSoft
         !inMonth -> colors.slate.copy(alpha = 0.38f)
         else -> colors.ink
     }
@@ -116,7 +114,7 @@ private fun DayCell(
                 .clip(CircleShape)
 
             when {
-                isSelected -> Spacer(disc.background(AzureDim))
+                isSelected -> Spacer(disc.background(colors.brandFill))
                 isToday -> Spacer(disc.background(colors.brandSoft))
             }
 

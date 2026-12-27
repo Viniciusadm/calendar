@@ -90,7 +90,7 @@ fun QuickAdd(
             value = draft,
             onValueChange = onDraft,
             label = "",
-            placeholder = "o que precisa ser feito",
+            placeholder = "O que precisa ser feito",
             textStyle = EntryTitle,
             imeAction = ImeAction.Done,
             onImeAction = onSubmit,

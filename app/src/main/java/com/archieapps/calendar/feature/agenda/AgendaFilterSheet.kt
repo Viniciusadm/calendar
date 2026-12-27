@@ -44,7 +44,7 @@ fun AgendaFilterSheet(
             .padding(horizontal = Space.lg, vertical = Space.lg),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("filtros", style = SheetTitle, color = colors.ink)
+            Text("Filtros", style = SheetTitle, color = colors.ink)
 
             Spacer(Modifier.weight(1f))
 
@@ -106,7 +106,7 @@ fun AgendaFilterSheet(
             }
         }
 
-        Spacer(Modifier.height(Space.xxl))
+        Spacer(Modifier.height(Space.lg))
     }
 }
 

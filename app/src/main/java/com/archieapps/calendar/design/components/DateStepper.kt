@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.FieldText
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
@@ -43,7 +44,7 @@ fun DateStepper(
         CircleButton(icon = Lucide.ChevronLeft, label = "Um dia antes", onClick = { onPick(date.minusDays(1)) }, diameter = 40)
 
         Text(
-            text = "$weekday, ${date.dayOfMonth} de $month",
+            text = "$weekday, ${date.dayOfMonth} de $month".capitalized(),
             style = FieldText,
             color = colors.ink,
         )

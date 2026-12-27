@@ -30,12 +30,12 @@ internal val TokenNeutral = Color(0xFF59656E)
 data class PaletteToken(val token: String, val label: String, val color: Color)
 
 val paletteTokens: List<PaletteToken> = listOf(
-    PaletteToken("primary", "primária", Azure),
-    PaletteToken("accent", "destaque", TokenAccent),
-    PaletteToken("success", "sucesso", TokenSuccess),
-    PaletteToken("warning", "atenção", TokenWarning),
-    PaletteToken("destructive", "crítico", TokenDestructive),
-    PaletteToken("neutral", "neutro", TokenNeutral),
+    PaletteToken("primary", "Primária", Azure),
+    PaletteToken("accent", "Destaque", TokenAccent),
+    PaletteToken("success", "Sucesso", TokenSuccess),
+    PaletteToken("warning", "Atenção", TokenWarning),
+    PaletteToken("destructive", "Crítico", TokenDestructive),
+    PaletteToken("neutral", "Neutro", TokenNeutral),
 )
 
 fun colorFromValue(raw: String?): Color? {

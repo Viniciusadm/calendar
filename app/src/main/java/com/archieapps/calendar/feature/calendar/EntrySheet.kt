@@ -28,6 +28,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.core.action.TaskActions
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.EntryTitle
@@ -99,17 +100,17 @@ fun EntrySheet(
                     Pill(caption, { TaskActions.launch(context, action) }, colors.brand)
                 }
 
-                Pill("editar", onEdit, colors.ink)
+                Pill("Editar", onEdit, colors.ink)
 
                 if (entry.togglable()) {
-                    Pill(if (entry.completed) "reabrir" else "concluir", onToggleCompletion, colors.brand)
+                    Pill(if (entry.completed) "Reabrir" else "Concluir", onToggleCompletion, colors.brand)
                 }
 
                 if (entry.recurring) {
-                    Pill("remover", onCancelOccurrence, colors.destructive)
-                    Pill("remover série", onDeleteSeries, colors.destructive)
+                    Pill("Remover", onCancelOccurrence, colors.destructive)
+                    Pill("Remover série", onDeleteSeries, colors.destructive)
                 } else {
-                    Pill("remover", onDeleteSeries, colors.destructive)
+                    Pill("Remover", onDeleteSeries, colors.destructive)
                 }
             }
         }
@@ -136,7 +137,7 @@ private fun Blocks(entry: CalendarEntry, detail: EntryDetail) {
         if (index == 0) Spacer(Modifier.height(Space.md))
 
         Text(
-            text = line,
+            text = line.capitalized(),
             style = if (index == 0) EntryTitle else EntryMeta,
             color = if (index == 0) colors.ink else colors.slate,
             modifier = Modifier.padding(bottom = Space.xs),
@@ -172,7 +173,7 @@ private fun Blocks(entry: CalendarEntry, detail: EntryDetail) {
 
     if (detail.locked) {
         Spacer(Modifier.height(Space.md))
-        Text("nota e contato ficam com o código", style = EntryMeta, color = colors.slate)
+        Text("Nota e contato ficam com o código", style = EntryMeta, color = colors.slate)
     }
 
     if (detail.next.isNotEmpty()) {
@@ -185,14 +186,14 @@ private fun Blocks(entry: CalendarEntry, detail: EntryDetail) {
             ) {
                 Box(Modifier.size(Stroke.node).clip(CircleShape).background(entry.color))
                 Spacer(Modifier.width(Space.sm))
-                Text(occurrence.label, style = EntryTitle, color = colors.ink)
+                Text(occurrence.label.capitalized(), style = EntryTitle, color = colors.ink)
                 Spacer(Modifier.weight(1f))
-                Text(occurrence.relative, style = EntryMeta, color = colors.slate)
+                Text(occurrence.relative.capitalized(), style = EntryMeta, color = colors.slate)
             }
         }
 
         detail.repeatsUntil?.let { until ->
-            Text("repete até ${shortDate(until)}", style = EntryMeta, color = colors.slate)
+            Text("Repete até ${shortDate(until)}", style = EntryMeta, color = colors.slate)
         }
     }
 
@@ -250,7 +251,7 @@ private fun describe(entry: CalendarEntry): AnnotatedString {
     return buildAnnotatedString {
         plain.forEachIndexed { index, part ->
             if (index > 0) append(SEPARATOR)
-            append(part)
+            append(if (index == 0) part.capitalized() else part)
         }
 
         if (priority != null) {
@@ -283,9 +284,9 @@ private fun occurrenceStates(entry: CalendarEntry): List<String> = buildList {
     if (entry.completed) {
         val on = entry.completedOn?.let { runCatching { shortDate(LocalDate.parse(it)) }.getOrNull() }
 
-        add(if (on == null) "concluído" else "concluído em $on")
+        add(if (on == null) "Concluído" else "Concluído em $on")
     }
 
-    if (entry.overridden) add("esta ocorrência foi editada")
-    if (entry.remindersMuted) add("lembretes silenciados nesta ocorrência")
+    if (entry.overridden) add("Esta ocorrência foi editada")
+    if (entry.remindersMuted) add("Lembretes silenciados nesta ocorrência")
 }

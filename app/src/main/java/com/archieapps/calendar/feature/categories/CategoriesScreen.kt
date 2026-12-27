@@ -129,7 +129,7 @@ fun CategoriesScreen(
             color = colors.slate,
         )
 
-        Spacer(Modifier.height(Space.xxl))
+        Spacer(Modifier.height(Space.lg))
     }
 }
 
@@ -180,11 +180,11 @@ private fun CategoryRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            Action("editar", colors.brand, onEdit)
+            Action("Editar", colors.brand, onEdit)
 
             if (!category.isDefault) {
-                Action(if (category.active) "arquivar" else "reativar", colors.ink, onToggleArchive)
-                Action("excluir", colors.brand, onDelete)
+                Action(if (category.active) "Arquivar" else "Reativar", colors.ink, onToggleArchive)
+                Action("Excluir", colors.brand, onDelete)
             }
         }
     }

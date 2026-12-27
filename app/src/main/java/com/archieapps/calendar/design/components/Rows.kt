@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.EntryTitle
 import com.archieapps.calendar.design.Eyebrow
@@ -53,7 +54,7 @@ fun Group(label: String, modifier: Modifier = Modifier, first: Boolean = false) 
         Spacer(Modifier.height(Space.xl))
 
         Text(
-            text = label.replaceFirstChar { it.uppercase() },
+            text = label.capitalized(),
             style = Eyebrow,
             color = colors.slate,
             modifier = Modifier.semantics { heading() },
@@ -120,13 +121,13 @@ fun SwitchRow(
                 val radius = size.height / 2
 
                 drawRoundRect(
-                    color = if (checked) colors.brand else colors.hairline,
+                    color = if (checked) colors.brandFill else colors.hairline,
                     cornerRadius = CornerRadius(radius),
                     style = if (checked) Fill else DrawStroke(Stroke.nodeRing.toPx()),
                 )
 
                 drawCircle(
-                    color = if (checked) colors.ground else colors.slate,
+                    color = if (checked) colors.onBrandFill else colors.slate,
                     radius = radius * 0.56f,
                     center = Offset(if (checked) size.width - radius else radius, radius),
                 )
@@ -174,12 +175,12 @@ private fun RowLabel(
     val colors = LocalChronicle.current
 
     Column(modifier = modifier.padding(vertical = Space.sm)) {
-        Text(label, style = EntryTitle, color = tint)
+        Text(label.capitalized(), style = EntryTitle, color = tint)
 
         caption?.let {
             Spacer(Modifier.height(Space.xxs))
             Text(
-                text = it,
+                text = it.capitalized(),
                 style = EntryMeta,
                 color = colors.slate,
                 maxLines = 2,

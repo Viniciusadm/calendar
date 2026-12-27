@@ -51,7 +51,7 @@ fun CategoryEditor(
             .padding(horizontal = Space.lg),
     ) {
         Text(
-            text = if (draft.isEditing) "editar" else "nova",
+            text = if (draft.isEditing) "Editar categoria" else "Nova categoria",
             style = MonthTitle,
             color = colors.ink,
         )
@@ -125,7 +125,7 @@ fun CategoryEditor(
             onClick = onSave,
             enabled = draft.canSave && !saving,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = colors.brand),
+            colors = ButtonDefaults.buttonColors(containerColor = colors.brandFill, contentColor = colors.onBrandFill),
         ) {
             Text(if (saving) "Salvando…" else "Salvar", style = ButtonLabel)
         }
@@ -149,7 +149,7 @@ fun CategoryEditor(
             )
         }
 
-        Spacer(Modifier.height(Space.xl))
+        Spacer(Modifier.height(Space.lg))
     }
 }
 

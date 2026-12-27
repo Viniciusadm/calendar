@@ -10,8 +10,8 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 val reminderChoices: List<Pair<String, Int?>> = listOf(
-    "sem lembrete" to null,
-    "na hora" to 0,
+    "Sem lembrete" to null,
+    "Na hora" to 0,
     "15 min antes" to 15,
     "1 h antes" to 60,
     "1 dia antes" to 1440,

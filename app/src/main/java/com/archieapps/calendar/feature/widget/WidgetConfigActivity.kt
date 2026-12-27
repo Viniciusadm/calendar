@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.core.data.CalendarRepository
 import com.archieapps.calendar.core.net.CategoryDto
 import com.archieapps.calendar.core.store.Settings
@@ -151,7 +152,7 @@ private fun WidgetConfigScreen(
         Section("mostrar")
         PillRow {
             widgetFilters.forEach { (value, label) ->
-                Pill(label, config.filter == value, { onChange { it.copy(filter = value) } })
+                Pill(label.capitalized(), config.filter == value, { onChange { it.copy(filter = value) } })
             }
         }
 
@@ -159,7 +160,7 @@ private fun WidgetConfigScreen(
         Section("prioridade mínima")
         PillRow {
             widgetPriorities.forEach { (value, label) ->
-                Pill(label, config.minPriority == value, { onChange { it.copy(minPriority = value) } })
+                Pill(label.capitalized(), config.minPriority == value, { onChange { it.copy(minPriority = value) } })
             }
         }
 
@@ -169,7 +170,7 @@ private fun WidgetConfigScreen(
 
             PillRow {
                 Pill(
-                    label = "todas",
+                    label = "Todas",
                     selected = config.categoryIds.isEmpty(),
                     onClick = { onChange { it.copy(categoryIds = emptyList()) } },
                 )
@@ -202,7 +203,7 @@ private fun WidgetConfigScreen(
 
             Text(
                 text = if (config.categoryIds.isEmpty()) {
-                    "sem filtro de categoria"
+                    "Sem filtro de categoria"
                 } else {
                     "${config.categoryIds.size} selecionada(s)"
                 },
@@ -243,7 +244,7 @@ private fun WidgetConfigScreen(
             onClick = onSave,
             enabled = !saving,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = colors.brand),
+            colors = ButtonDefaults.buttonColors(containerColor = colors.brandFill, contentColor = colors.onBrandFill),
         ) {
             Text(if (saving) "Salvando…" else "Salvar", style = ButtonLabel)
         }
@@ -258,6 +259,6 @@ private fun WidgetConfigScreen(
             align = Alignment.Center,
         )
 
-        Spacer(Modifier.height(Space.xl))
+        Spacer(Modifier.height(Space.lg))
     }
 }

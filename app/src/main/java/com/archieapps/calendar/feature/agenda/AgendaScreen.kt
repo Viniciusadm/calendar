@@ -134,7 +134,7 @@ fun AgendaScreen(
                 start = Space.lg,
                 end = Space.lg,
                 top = 0.dp,
-                bottom = Space.fabClearance,
+                bottom = Space.lg,
             ),
         ) {
             state.days.forEach { day ->
@@ -226,7 +226,7 @@ private fun DayHeader(label: String, relative: String?) {
         )
 
         if (relative != null) {
-            Text(label, style = EntryMeta, color = colors.slate)
+            Text(label.replaceFirstChar { it.uppercase() }, style = EntryMeta, color = colors.slate)
         }
     }
 }

@@ -27,7 +27,7 @@ fun digestContent(
     val body = buildList {
         addAll(shown)
         if (hidden > 0) add("e mais $hidden")
-    }.joinToString(" · ").ifBlank { "abra para ver o que ficou" }
+    }.joinToString(" · ").ifBlank { "Abra para ver o que ficou" }
 
     return DigestContent(title = head, body = body)
 }

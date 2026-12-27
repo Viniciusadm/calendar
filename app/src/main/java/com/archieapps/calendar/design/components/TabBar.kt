@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
 import com.archieapps.calendar.design.TabLabel
@@ -101,7 +102,7 @@ private fun TabCell(
 
         Spacer(Modifier.height(Space.xs))
 
-        Text(item.label.replaceFirstChar { it.uppercase() }, style = TabLabel, color = tint)
+        Text(item.label.capitalized(), style = TabLabel, color = tint)
     }
 }
 

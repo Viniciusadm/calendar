@@ -27,7 +27,7 @@ data class PendingState(
     val empty: Boolean get() = rows.isEmpty()
 }
 
-const val WAITING_FOR_CODE = "aguardando o código de acesso"
+const val WAITING_FOR_CODE = "Aguardando o código de acesso"
 
 fun OutboxItem.toRow(unlocked: Boolean, online: Boolean): PendingRow {
     val gated = OutboxKind.of(kind)?.lane == OutboxLane.Gated
@@ -36,11 +36,11 @@ fun OutboxItem.toRow(unlocked: Boolean, online: Boolean): PendingRow {
         id = id,
         label = label,
         caption = when {
-            state == OutboxState.FAILED -> lastError ?: "não foi aceito pelo servidor"
+            state == OutboxState.FAILED -> lastError ?: "Não foi aceito pelo servidor"
             gated && !unlocked -> WAITING_FOR_CODE
-            !online -> "aguardando conexão"
-            attempts > 0 -> "tentando de novo (${attempts}ª tentativa)"
-            else -> "na fila"
+            !online -> "Aguardando conexão"
+            attempts > 0 -> "Tentando de novo (${attempts}ª tentativa)"
+            else -> "Na fila"
         },
         failed = state == OutboxState.FAILED,
     )

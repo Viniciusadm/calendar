@@ -44,14 +44,14 @@ data class AgendaFilters(
 }
 
 val agendaKinds: List<Pair<String, String>> = listOf(
-    "event" to "eventos",
-    "birthday" to "aniversários",
-    "episode" to "episódios",
+    "event" to "Eventos",
+    "birthday" to "Aniversários",
+    "episode" to "Episódios",
 )
 
 val agendaNatures: List<Pair<String, String>> = listOf(
-    "event" to "compromisso",
-    "task" to "tarefa",
+    "event" to "Compromisso",
+    "task" to "Tarefa",
 )
 
 private val defaultKinds: Set<String> = agendaKinds.map { it.first }.toSet()

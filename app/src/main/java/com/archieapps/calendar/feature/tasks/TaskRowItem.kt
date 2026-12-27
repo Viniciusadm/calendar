@@ -51,6 +51,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.core.action.TaskActions
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.EntryTitle
@@ -160,9 +161,9 @@ fun TaskRowItem(
             .combinedClickable(
                 interactionSource = interaction,
                 indication = ripple(color = colors.brand),
-                onClickLabel = if (entry.completed) "reabrir" else "concluir",
+                onClickLabel = if (entry.completed) "Reabrir" else "Concluir",
                 role = Role.Checkbox,
-                onLongClickLabel = "abrir detalhes",
+                onLongClickLabel = "Abrir detalhes",
                 onLongClick = onOpen,
                 onClick = {
                     if (togglable) {
@@ -210,7 +211,7 @@ fun TaskRowItem(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = anchorCaption(entry, today),
+                    text = anchorCaption(entry, today).capitalized(),
                     style = EntryMeta,
                     color = if (overdue) colors.destructive else colors.slate,
                     maxLines = 1,
@@ -311,7 +312,7 @@ private fun ActionTarget(action: TaskAction, dim: Boolean, onClick: () -> Unit) 
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = colors.brand),
-                onClickLabel = "abrir",
+                onClickLabel = "Abrir",
                 role = Role.Button,
                 onClick = onClick,
             )
@@ -346,7 +347,7 @@ private fun DetailTarget(label: String, onClick: () -> Unit) {
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(color = colors.slate),
-                onClickLabel = "abrir detalhes",
+                onClickLabel = "Abrir detalhes",
                 role = Role.Button,
                 onClick = onClick,
             )

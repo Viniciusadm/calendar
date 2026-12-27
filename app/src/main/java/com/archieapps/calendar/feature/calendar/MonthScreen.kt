@@ -38,7 +38,10 @@ import androidx.compose.ui.unit.dp
 import com.archieapps.calendar.design.DayTitle
 import com.archieapps.calendar.design.EntryMeta
 import com.archieapps.calendar.design.Eyebrow
+import com.archieapps.calendar.design.components.ActionButton
 import com.archieapps.calendar.design.components.Avatar
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
 import com.archieapps.calendar.design.components.SearchButton
 import com.archieapps.calendar.design.components.OfflineNote
 import com.archieapps.calendar.design.components.TextAction
@@ -69,6 +72,7 @@ fun MonthScreen(
     onToggleEntry: (CalendarEntry) -> Unit,
     onAccount: () -> Unit,
     onOpenAgenda: () -> Unit,
+    onNew: () -> Unit,
     accountInitial: String,
     accountPhoto: ImageBitmap?,
     modifier: Modifier = Modifier,
@@ -130,7 +134,7 @@ fun MonthScreen(
 
         Spacer(Modifier.height(Space.md))
 
-        DayHeadline(date = state.selected, count = state.selectedEntries.size)
+        DayHeadline(date = state.selected, count = state.selectedEntries.size, onNew = onNew)
 
         Spacer(Modifier.height(Space.sm))
 
@@ -140,7 +144,7 @@ fun MonthScreen(
             onToggle = onToggleEntry,
         )
 
-        Spacer(Modifier.height(Space.fabClearance))
+        Spacer(Modifier.height(Space.lg))
     }
 }
 
@@ -261,7 +265,7 @@ private fun Chevron(tint: Color, modifier: Modifier = Modifier) {
     )
 }
 
-private val HeaderMinHeight = 40.dp
+private val HeaderMinHeight = 48.dp
 
 private val ChevronWidth = 11.dp
 
@@ -272,7 +276,7 @@ private const val NEARBY_PAGES = 3
 private val gridShape = RoundedCornerShape(20.dp)
 
 @Composable
-private fun DayHeadline(date: LocalDate, count: Int) {
+private fun DayHeadline(date: LocalDate, count: Int, onNew: () -> Unit) {
     val colors = LocalChronicle.current
 
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -286,6 +290,10 @@ private fun DayHeadline(date: LocalDate, count: Int) {
         if (count > 0) {
             Text(if (count == 1) "1 item" else "$count itens", style = EntryMeta, color = colors.slate)
         }
+
+        Spacer(Modifier.width(Space.md))
+
+        ActionButton(icon = Lucide.Plus, label = "Novo evento", onClick = onNew)
     }
 }
 

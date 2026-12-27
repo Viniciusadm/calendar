@@ -46,6 +46,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.MainActivity
 import com.archieapps.calendar.R
 import com.archieapps.calendar.core.action.TaskActions
@@ -179,7 +180,7 @@ private fun Header(snapshot: TaskSnapshot, config: WidgetConfig, skin: WidgetSki
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = config.filterLabel.uppercase(),
+            text = config.filterLabel.capitalized(),
             style = TextStyle(color = skin.slate, fontSize = 11.sp, fontWeight = FontWeight.Medium),
         )
 
@@ -207,9 +208,9 @@ private fun Header(snapshot: TaskSnapshot, config: WidgetConfig, skin: WidgetSki
 private fun Empty(config: WidgetConfig, skin: WidgetSkin) {
     Text(
         text = when (config.filter) {
-            "overdue" -> "nada atrasado"
-            "upcoming" -> "nada a caminho"
-            else -> "nada para ${config.filterLabel}"
+            "overdue" -> "Nada atrasado"
+            "upcoming" -> "Nada a caminho"
+            else -> "Nada para ${config.filterLabel}"
         },
         style = TextStyle(color = skin.slate, fontSize = 14.sp),
     )
@@ -273,7 +274,7 @@ private fun TaskCard(
 
                 meta(row)?.let { caption ->
                     Text(
-                        text = caption,
+                        text = caption.capitalized(),
                         maxLines = 1,
                         style = TextStyle(
                             color = if (row.overdue) skin.destructive else skin.slate,
@@ -376,8 +377,8 @@ private fun headline(snapshot: TaskSnapshot): String {
     val pending = snapshot.pending
 
     return when {
-        snapshot.rows.isEmpty() -> "livre"
-        pending == 0 -> "tudo feito"
+        snapshot.rows.isEmpty() -> "Livre"
+        pending == 0 -> "Tudo feito"
         pending == 1 -> "1 pendente"
         else -> "$pending pendentes"
     }
@@ -394,9 +395,9 @@ private fun Footer(hidden: Int, stale: Boolean, skin: WidgetSkin) {
 
     Text(
         text = when {
-            stale -> "atualizando…"
-            hidden == 1 -> "e mais 1"
-            else -> "e mais $hidden"
+            stale -> "Atualizando…"
+            hidden == 1 -> "E mais 1"
+            else -> "E mais $hidden"
         },
         style = TextStyle(color = skin.slate, fontSize = 11.sp),
     )

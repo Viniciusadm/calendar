@@ -38,7 +38,7 @@ fun TimeField(
                 onTime(TimeInput.complete(next) ?: original)
             }
         },
-        label = "hora",
+        label = "Hora",
         placeholder = original,
         textStyle = SheetTitle,
         keyboardType = KeyboardType.Number,

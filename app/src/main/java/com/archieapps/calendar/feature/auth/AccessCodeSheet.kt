@@ -50,7 +50,7 @@ fun AccessCodeSheet(
             .fillMaxWidth()
             .padding(horizontal = Space.lg),
     ) {
-        Text("código de acesso", style = Eyebrow, color = colors.slate)
+        Text("Código de acesso", style = Eyebrow, color = colors.slate)
         Spacer(Modifier.height(Space.sm))
         Text("•".repeat(filled).ifEmpty { "————" }, style = SheetTitle, color = colors.ink)
 
@@ -74,7 +74,7 @@ fun AccessCodeSheet(
 
         if (error != null) {
             Spacer(Modifier.height(Space.sm))
-            Text(error, style = EntryMeta, color = colors.brand)
+            Text(error, style = EntryMeta, color = colors.destructive)
         }
 
         Spacer(Modifier.height(Space.sm))

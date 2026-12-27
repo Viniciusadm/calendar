@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.ButtonLabel
 import com.archieapps.calendar.design.Space
 
@@ -46,7 +47,7 @@ fun TextAction(
         contentAlignment = align,
     ) {
         Text(
-            text = label,
+            text = label.capitalized(),
             style = style,
             color = if (enabled) color else color.copy(alpha = disabledAlpha),
         )

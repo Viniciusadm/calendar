@@ -72,7 +72,7 @@ fun ActionButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    diameter: Int = 56,
+    diameter: Int = 40,
 ) {
     val colors = LocalChronicle.current
 
@@ -80,14 +80,14 @@ fun ActionButton(
         modifier = modifier
             .size(diameter.dp)
             .clip(CircleShape)
-            .background(colors.brand)
+            .background(colors.brandFill)
             .clickable(onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Glyph(
             icon = icon,
-            tint = if (colors.isDark) colors.ground else Color.White,
+            tint = colors.onBrandFill,
             size = (diameter * 0.44f).dp,
         )
     }

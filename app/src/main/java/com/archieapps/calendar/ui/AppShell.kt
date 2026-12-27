@@ -46,12 +46,9 @@ import com.archieapps.calendar.core.outbox.OutboxLane
 import com.archieapps.calendar.core.sync.DataSync
 import com.archieapps.calendar.core.sync.ReminderSync
 import com.archieapps.calendar.design.LocalChronicle
-import com.archieapps.calendar.design.components.ActionButton
 import com.archieapps.calendar.design.components.ChronicleToastHost
 import com.archieapps.calendar.design.components.TabBar
 import com.archieapps.calendar.design.components.showBriefly
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
 import com.archieapps.calendar.feature.agenda.AgendaHost
 import com.archieapps.calendar.feature.agenda.AgendaViewModel
 import com.archieapps.calendar.feature.auth.AccessCodeSheet
@@ -322,15 +319,6 @@ private fun Shell(
                 )
             }
         },
-        floatingActionButton = {
-            if (leaf == Leaf.Root && tab == Tab.Calendar) {
-                ActionButton(
-                    icon = Lucide.Plus,
-                    label = "Novo evento",
-                    onClick = viewModel::newEvent,
-                )
-            }
-        },
     ) { insets ->
         Box(Modifier.padding(insets)) {
             when {
@@ -395,6 +383,7 @@ private fun Shell(
                     },
                     onAccount = { tab = Tab.Settings },
                     onOpenAgenda = { leaf = Leaf.Agenda },
+                    onNew = viewModel::newEvent,
                     accountInitial = accountInitial(profile.first, profile.second),
                     accountPhoto = photo,
                 )
@@ -475,24 +464,18 @@ private fun Shell(
     }
 
     state.draft?.let { draft ->
-        ModalBottomSheet(
-            onDismissRequest = viewModel::closeDraft,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = colors.surface,
-        ) {
-            EventEditor(
-                draft = draft,
-                categories = state.categories,
-                saving = state.saving,
-                onChange = viewModel::updateDraft,
-                onSave = {
-                    agendaViewModel.markStale()
-                    tasksViewModel.markStale()
-                    viewModel.saveDraft()
-                },
-                onCancel = viewModel::closeDraft,
-            )
-        }
+        EventEditor(
+            draft = draft,
+            categories = state.categories,
+            saving = state.saving,
+            onChange = viewModel::updateDraft,
+            onSave = {
+                agendaViewModel.markStale()
+                tasksViewModel.markStale()
+                viewModel.saveDraft()
+            },
+            onCancel = viewModel::closeDraft,
+        )
     }
 }
 
@@ -507,7 +490,7 @@ private suspend fun askForCodeIfWaiting(
 
     val answer = snackbar.showBriefly(
         message = "Alterações esperando o código.",
-        actionLabel = "digitar",
+        actionLabel = "Digitar",
     )
 
     if (answer == SnackbarResult.ActionPerformed) {

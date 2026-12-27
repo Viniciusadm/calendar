@@ -66,7 +66,7 @@ fun TasksHost(
 
         val result = snackbar.showBriefly(
             message = message,
-            actionLabel = if (undoable) "desfazer" else null,
+            actionLabel = if (undoable) "Desfazer" else null,
         )
 
         if (result == SnackbarResult.ActionPerformed) {
@@ -95,7 +95,7 @@ fun TasksHost(
             onWrote()
         },
         onActionFailed = { action ->
-            scope.launch { snackbar.showBriefly("não foi possível abrir ${action.caption()}") }
+            scope.launch { snackbar.showBriefly("Não foi possível abrir ${action.caption()}") }
         },
         onLoadMore = viewModel::loadMore,
         onRetry = viewModel::retry,

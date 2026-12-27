@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.CountNumeral
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
@@ -61,15 +62,15 @@ fun FilterTabs(
                     style = CountNumeral,
                     color = when {
                         late -> colors.destructive
-                        active -> colors.brand
+                        active -> colors.onBrandSoft
                         else -> colors.ink
                     },
                 )
 
                 Text(
-                    text = filter.label.replaceFirstChar { it.uppercase() },
+                    text = filter.label.capitalized(),
                     style = TabLabel,
-                    color = if (active) colors.brand else colors.slate,
+                    color = if (active) colors.onBrandSoft else colors.slate,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

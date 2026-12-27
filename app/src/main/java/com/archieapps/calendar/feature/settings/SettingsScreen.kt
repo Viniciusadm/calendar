@@ -242,6 +242,6 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(Modifier.height(Space.huge))
+        Spacer(Modifier.height(Space.lg))
     }
 }

@@ -20,6 +20,9 @@ data class ChronicleColors(
     val muted: Color,
     val brand: Color,
     val brandSoft: Color,
+    val onBrandSoft: Color,
+    val brandFill: Color,
+    val onBrandFill: Color,
     val destructive: Color,
     val isDark: Boolean,
 )
@@ -37,6 +40,9 @@ private val lightChronicle = ChronicleColors(
     muted = MutedLight,
     brand = Azure,
     brandSoft = Color(0x1A349EF4),
+    onBrandSoft = AzureDim,
+    brandFill = AzureDim,
+    onBrandFill = Color.White,
     destructive = TokenDestructive,
     isDark = false,
 )
@@ -50,6 +56,9 @@ private val darkChronicle = ChronicleColors(
     muted = MutedDark,
     brand = Azure,
     brandSoft = AzureSurfaceDark,
+    onBrandSoft = Color.White,
+    brandFill = AzureDim,
+    onBrandFill = Color.White,
     destructive = TokenDestructiveDark,
     isDark = true,
 )
@@ -57,7 +66,7 @@ private val darkChronicle = ChronicleColors(
 fun chronicleColors(dark: Boolean): ChronicleColors = if (dark) darkChronicle else lightChronicle
 
 private val lightScheme = lightColorScheme(
-    primary = Azure,
+    primary = AzureDim,
     onPrimary = Color.White,
     secondary = AzureDim,
     background = GroundLight,
@@ -72,7 +81,7 @@ private val lightScheme = lightColorScheme(
 
 private val darkScheme = darkColorScheme(
     primary = Azure,
-    onPrimary = Color(0xFF04131F),
+    onPrimary = Color.White,
     secondary = TokenAccent,
     background = GroundDark,
     onBackground = InkDark,

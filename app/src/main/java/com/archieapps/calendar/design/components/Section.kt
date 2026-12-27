@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.FieldLabel
 import com.archieapps.calendar.design.LocalChronicle
 import com.archieapps.calendar.design.Space
@@ -28,7 +29,7 @@ fun Section(label: String, top: Dp = 0.dp) {
         }
 
         Text(
-            text = label.replaceFirstChar { it.uppercase() },
+            text = label.capitalized(),
             style = FieldLabel,
             color = colors.slate,
             modifier = Modifier.semantics { heading() },

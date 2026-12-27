@@ -113,7 +113,7 @@ fun PendingScreen(
             if (index < state.rows.lastIndex) Hairline()
         }
 
-        Spacer(Modifier.height(Space.xxl))
+        Spacer(Modifier.height(Space.lg))
     }
 }
 

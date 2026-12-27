@@ -24,6 +24,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
+import com.archieapps.calendar.design.capitalized
 import com.archieapps.calendar.design.FieldLabel
 import com.archieapps.calendar.design.FieldText
 import com.archieapps.calendar.design.LocalChronicle
@@ -52,7 +53,7 @@ fun HairlineField(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (label.isNotBlank()) {
-            Text(label.replaceFirstChar { it.uppercase() }, style = FieldLabel, color = colors.slate)
+            Text(label.capitalized(), style = FieldLabel, color = colors.slate)
             Spacer(Modifier.height(Space.sm))
         }
 

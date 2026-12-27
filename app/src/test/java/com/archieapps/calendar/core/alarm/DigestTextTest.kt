@@ -44,7 +44,7 @@ class DigestTextTest {
         val content = digestContent(emptyList(), pending = 0, overdue = 2, notifyOverdue = true)
 
         assertEquals("2 atrasadas", content?.title)
-        assertEquals("abra para ver o que ficou", content?.body)
+        assertEquals("Abra para ver o que ficou", content?.body)
     }
 
     @Test

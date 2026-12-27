@@ -4,19 +4,19 @@ import com.archieapps.calendar.core.store.Settings
 import com.archieapps.calendar.design.ThemeMode
 
 val themeChoices: List<Pair<String, String>> = listOf(
-    Settings.THEME_SYSTEM to "sistema",
-    Settings.THEME_LIGHT to "claro",
-    Settings.THEME_DARK to "escuro",
+    Settings.THEME_SYSTEM to "Sistema",
+    Settings.THEME_LIGHT to "Claro",
+    Settings.THEME_DARK to "Escuro",
 )
 
 val weekStartChoices: List<Pair<String, String>> = listOf(
-    "sunday" to "domingo",
-    "monday" to "segunda",
+    "sunday" to "Domingo",
+    "monday" to "Segunda",
 )
 
 val initialFilterChoices: List<Pair<String, String>> = listOf(
-    "today" to "hoje",
-    "upcoming" to "próximas",
+    "today" to "Hoje",
+    "upcoming" to "Próximas",
 )
 
 data class Preferences(

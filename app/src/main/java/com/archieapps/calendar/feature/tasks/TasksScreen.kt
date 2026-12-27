@@ -175,7 +175,7 @@ fun TasksScreen(
                 start = Space.lg,
                 end = Space.lg,
                 top = Space.xs,
-                bottom = Space.xxl,
+                bottom = Space.sm,
             ),
         ) {
             item(key = "quickAdd", contentType = "quickAdd") {
@@ -279,9 +279,14 @@ private fun TasksEmpty(filter: TaskFilter, filtered: Boolean, onClearFilters: ()
 @Composable
 private fun TasksTail(state: TaskListState, onRetryTail: () -> Unit, onOpenFilters: () -> Unit) {
     val colors = LocalChronicle.current
+    val ended = state.rows.size > 6 && state.page >= state.lastPage
+
+    if (state.tailError == null && !state.appending && !state.truncated && !ended) {
+        return
+    }
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = Space.lg),
+        modifier = Modifier.fillMaxWidth().padding(vertical = Space.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when {
@@ -302,7 +307,7 @@ private fun TasksTail(state: TaskListState, onRetryTail: () -> Unit, onOpenFilte
                 TextAction("Estreitar por filtro", onOpenFilters, colors.brand, style = Eyebrow)
             }
 
-            state.rows.size > 6 && state.page >= state.lastPage -> Text(
+            ended -> Text(
                 text = tailLine(state),
                 style = Eyebrow,
                 color = colors.slate,

@@ -50,7 +50,7 @@ fun LoginScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Space.lg),
         ) {
-            Text("sua agenda", style = Eyebrow, color = colors.slate)
+            Text("Sua agenda", style = Eyebrow, color = colors.slate)
             Spacer(Modifier.height(Space.sm))
             Text("Entrar", style = MonthTitle, color = colors.ink)
 
@@ -79,7 +79,7 @@ fun LoginScreen(
 
             if (state.error != null) {
                 Spacer(Modifier.height(Space.lg))
-                Text(state.error, style = EntryMeta, color = colors.brand)
+                Text(state.error, style = EntryMeta, color = colors.destructive)
             }
 
             Spacer(Modifier.height(Space.xxl))
@@ -88,7 +88,7 @@ fun LoginScreen(
                 onClick = onSubmit,
                 enabled = state.canSubmit,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.brand),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.brandFill, contentColor = colors.onBrandFill),
             ) {
                 Text(if (state.loading) "Entrando…" else "Entrar", style = ButtonLabel)
             }

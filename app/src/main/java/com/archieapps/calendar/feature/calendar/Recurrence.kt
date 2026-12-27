@@ -61,6 +61,8 @@ private val monthShort =
 
 fun weekdayShort(day: DayOfWeek): String = shortNames.getValue(day)
 
+fun monthName(date: LocalDate): String = monthShort[date.monthValue - 1]
+
 fun weekdayName(day: DayOfWeek): String = longNames.getValue(day)
 
 fun ordinalOf(date: LocalDate): Int =
@@ -275,14 +277,14 @@ data class Recurrence(
 }
 
 enum class RecurrencePreset(val label: String) {
-    Today("apenas hoje"),
-    Once("data única"),
-    Daily("todo dia"),
-    Weekdays("dias da semana"),
-    Weekly("semanal"),
-    Monthly("mensal"),
-    Yearly("anual"),
-    Custom("personalizado");
+    Today("Apenas hoje"),
+    Once("Não repete"),
+    Daily("Todo dia"),
+    Weekdays("Dias úteis"),
+    Weekly("Toda semana"),
+    Monthly("Todo mês"),
+    Yearly("Todo ano"),
+    Custom("Personalizado");
 
     val repeats: Boolean get() = this != Today && this != Once
 }
